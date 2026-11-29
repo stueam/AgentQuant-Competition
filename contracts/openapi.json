@@ -5,6 +5,1044 @@
     "version": "0.1.0"
   },
   "paths": {
+    "/api/v1/competition": {
+      "get": {
+        "summary": "Get Competition",
+        "operationId": "getCompetition",
+        "parameters": [
+          {
+            "name": "X-Demo-Role",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "enum": [
+                "player",
+                "organizer"
+              ],
+              "type": "string",
+              "default": "player",
+              "title": "X-Demo-Role"
+            }
+          },
+          {
+            "name": "X-Demo-Team",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Demo-Team"
+            }
+          },
+          {
+            "name": "X-Demo-Access",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "maxLength": 256
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Demo-Access"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Competition"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/competition/mode": {
+      "put": {
+        "summary": "Set Mode",
+        "operationId": "setEvaluationMode",
+        "parameters": [
+          {
+            "name": "X-Demo-Role",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "enum": [
+                "player",
+                "organizer"
+              ],
+              "type": "string",
+              "default": "player",
+              "title": "X-Demo-Role"
+            }
+          },
+          {
+            "name": "X-Demo-Team",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Demo-Team"
+            }
+          },
+          {
+            "name": "X-Demo-Access",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "maxLength": 256
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Demo-Access"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ModeSelection"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Competition"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/demo/player-access": {
+      "post": {
+        "summary": "Create Player Access",
+        "operationId": "createPlayerAccess",
+        "parameters": [
+          {
+            "name": "X-Demo-Role",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "enum": [
+                "player",
+                "organizer"
+              ],
+              "type": "string",
+              "default": "player",
+              "title": "X-Demo-Role"
+            }
+          },
+          {
+            "name": "X-Demo-Team",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Demo-Team"
+            }
+          },
+          {
+            "name": "X-Demo-Access",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "maxLength": 256
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Demo-Access"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PlayerAccessRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PlayerAccess"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/competition/demo": {
+      "post": {
+        "summary": "Seed Competition",
+        "operationId": "seedCompetition",
+        "parameters": [
+          {
+            "name": "X-Demo-Role",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "enum": [
+                "player",
+                "organizer"
+              ],
+              "type": "string",
+              "default": "player",
+              "title": "X-Demo-Role"
+            }
+          },
+          {
+            "name": "X-Demo-Team",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Demo-Team"
+            }
+          },
+          {
+            "name": "X-Demo-Access",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "maxLength": 256
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Demo-Access"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Competition"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/teams": {
+      "post": {
+        "summary": "Create Team",
+        "operationId": "createTeam",
+        "parameters": [
+          {
+            "name": "X-Demo-Role",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "enum": [
+                "player",
+                "organizer"
+              ],
+              "type": "string",
+              "default": "player",
+              "title": "X-Demo-Role"
+            }
+          },
+          {
+            "name": "X-Demo-Team",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Demo-Team"
+            }
+          },
+          {
+            "name": "X-Demo-Access",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "maxLength": 256
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Demo-Access"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TeamCreate"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Team"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/teams/{team_id}/final-selection": {
+      "put": {
+        "summary": "Select Final",
+        "operationId": "selectFinal",
+        "parameters": [
+          {
+            "name": "team_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Team Id"
+            }
+          },
+          {
+            "name": "X-Demo-Role",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "enum": [
+                "player",
+                "organizer"
+              ],
+              "type": "string",
+              "default": "player",
+              "title": "X-Demo-Role"
+            }
+          },
+          {
+            "name": "X-Demo-Team",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Demo-Team"
+            }
+          },
+          {
+            "name": "X-Demo-Access",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "maxLength": 256
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Demo-Access"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Selection"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Competition"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/competition/batches": {
+      "post": {
+        "summary": "Start Test Batch",
+        "operationId": "startTestBatch",
+        "parameters": [
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 100,
+              "title": "Idempotency-Key"
+            }
+          },
+          {
+            "name": "X-Demo-Role",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "enum": [
+                "player",
+                "organizer"
+              ],
+              "type": "string",
+              "default": "player",
+              "title": "X-Demo-Role"
+            }
+          },
+          {
+            "name": "X-Demo-Team",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Demo-Team"
+            }
+          },
+          {
+            "name": "X-Demo-Access",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "maxLength": 256
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Demo-Access"
+            }
+          }
+        ],
+        "responses": {
+          "202": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Competition"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/competition/evaluate": {
+      "post": {
+        "summary": "Evaluate Competition",
+        "operationId": "evaluateCompetition",
+        "parameters": [
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 100,
+              "title": "Idempotency-Key"
+            }
+          },
+          {
+            "name": "X-Demo-Role",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "enum": [
+                "player",
+                "organizer"
+              ],
+              "type": "string",
+              "default": "player",
+              "title": "X-Demo-Role"
+            }
+          },
+          {
+            "name": "X-Demo-Team",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Demo-Team"
+            }
+          },
+          {
+            "name": "X-Demo-Access",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "maxLength": 256
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Demo-Access"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/EvaluateRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "202": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EvaluateResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/competition/schedule": {
+      "put": {
+        "summary": "Set Schedule",
+        "operationId": "setCompetitionSchedule",
+        "parameters": [
+          {
+            "name": "X-Demo-Role",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "enum": [
+                "player",
+                "organizer"
+              ],
+              "type": "string",
+              "default": "player",
+              "title": "X-Demo-Role"
+            }
+          },
+          {
+            "name": "X-Demo-Team",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Demo-Team"
+            }
+          },
+          {
+            "name": "X-Demo-Access",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "maxLength": 256
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Demo-Access"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Schedule"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Competition"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/competition/finalize": {
+      "post": {
+        "summary": "Enter Final Stage",
+        "operationId": "enterFinalStage",
+        "parameters": [
+          {
+            "name": "X-Demo-Role",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "enum": [
+                "player",
+                "organizer"
+              ],
+              "type": "string",
+              "default": "player",
+              "title": "X-Demo-Role"
+            }
+          },
+          {
+            "name": "X-Demo-Team",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Demo-Team"
+            }
+          },
+          {
+            "name": "X-Demo-Access",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "maxLength": 256
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Demo-Access"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Competition"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/competition/batches/{batch_id}/publish": {
+      "post": {
+        "summary": "Publish Batch",
+        "operationId": "publishBatch",
+        "parameters": [
+          {
+            "name": "batch_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Batch Id"
+            }
+          },
+          {
+            "name": "X-Demo-Role",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "enum": [
+                "player",
+                "organizer"
+              ],
+              "type": "string",
+              "default": "player",
+              "title": "X-Demo-Role"
+            }
+          },
+          {
+            "name": "X-Demo-Team",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Demo-Team"
+            }
+          },
+          {
+            "name": "X-Demo-Access",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "maxLength": 256
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Demo-Access"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Competition"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/competition/reopen": {
+      "post": {
+        "summary": "Reopen Competition",
+        "operationId": "reopenCompetition",
+        "parameters": [
+          {
+            "name": "X-Demo-Role",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "enum": [
+                "player",
+                "organizer"
+              ],
+              "type": "string",
+              "default": "player",
+              "title": "X-Demo-Role"
+            }
+          },
+          {
+            "name": "X-Demo-Team",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Demo-Team"
+            }
+          },
+          {
+            "name": "X-Demo-Access",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "maxLength": 256
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Demo-Access"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Competition"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/catalog": {
       "get": {
         "summary": "Catalog",
@@ -27,17 +1065,77 @@
       "get": {
         "summary": "Submissions",
         "operationId": "listSubmissions",
+        "parameters": [
+          {
+            "name": "X-Demo-Role",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "enum": [
+                "player",
+                "organizer"
+              ],
+              "type": "string",
+              "default": "player",
+              "title": "X-Demo-Role"
+            }
+          },
+          {
+            "name": "X-Demo-Team",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Demo-Team"
+            }
+          },
+          {
+            "name": "X-Demo-Access",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "maxLength": 256
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Demo-Access"
+            }
+          }
+        ],
         "responses": {
           "200": {
             "description": "Successful Response",
             "content": {
               "application/json": {
                 "schema": {
+                  "type": "array",
                   "items": {
                     "$ref": "#/components/schemas/Submission"
                   },
-                  "type": "array",
                   "title": "Response Listsubmissions"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
                 }
               }
             }
@@ -47,15 +1145,65 @@
       "post": {
         "summary": "Create Submission",
         "operationId": "createSubmission",
+        "parameters": [
+          {
+            "name": "X-Demo-Role",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "enum": [
+                "player",
+                "organizer"
+              ],
+              "type": "string",
+              "default": "player",
+              "title": "X-Demo-Role"
+            }
+          },
+          {
+            "name": "X-Demo-Team",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Demo-Team"
+            }
+          },
+          {
+            "name": "X-Demo-Access",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "maxLength": 256
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Demo-Access"
+            }
+          }
+        ],
         "requestBody": {
+          "required": true,
           "content": {
             "application/json": {
               "schema": {
                 "$ref": "#/components/schemas/CreateSubmission"
               }
             }
-          },
-          "required": true
+          }
         },
         "responses": {
           "201": {
@@ -69,14 +1217,14 @@
             }
           },
           "404": {
-            "description": "Not Found",
             "content": {
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/RunError"
                 }
               }
-            }
+            },
+            "description": "Not Found"
           },
           "422": {
             "description": "Validation Error",
@@ -105,6 +1253,54 @@
               "minLength": 1,
               "maxLength": 100,
               "title": "Idempotency-Key"
+            }
+          },
+          {
+            "name": "X-Demo-Role",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "enum": [
+                "player",
+                "organizer"
+              ],
+              "type": "string",
+              "default": "player",
+              "title": "X-Demo-Role"
+            }
+          },
+          {
+            "name": "X-Demo-Team",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Demo-Team"
+            }
+          },
+          {
+            "name": "X-Demo-Access",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "maxLength": 256
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Demo-Access"
             }
           }
         ],
@@ -176,6 +1372,54 @@
               "format": "uuid",
               "title": "Run Id"
             }
+          },
+          {
+            "name": "X-Demo-Role",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "enum": [
+                "player",
+                "organizer"
+              ],
+              "type": "string",
+              "default": "player",
+              "title": "X-Demo-Role"
+            }
+          },
+          {
+            "name": "X-Demo-Team",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Demo-Team"
+            }
+          },
+          {
+            "name": "X-Demo-Access",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "maxLength": 256
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Demo-Access"
+            }
           }
         ],
         "responses": {
@@ -226,6 +1470,54 @@
               "format": "uuid",
               "title": "Run Id"
             }
+          },
+          {
+            "name": "X-Demo-Role",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "enum": [
+                "player",
+                "organizer"
+              ],
+              "type": "string",
+              "default": "player",
+              "title": "X-Demo-Role"
+            }
+          },
+          {
+            "name": "X-Demo-Team",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Demo-Team"
+            }
+          },
+          {
+            "name": "X-Demo-Access",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "maxLength": 256
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Demo-Access"
+            }
           }
         ],
         "responses": {
@@ -271,10 +1563,276 @@
           }
         }
       }
+    },
+    "/api/v1/runs/{run_id}/replay": {
+      "get": {
+        "summary": "Replay Market",
+        "operationId": "getReplay",
+        "parameters": [
+          {
+            "name": "run_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Run Id"
+            }
+          },
+          {
+            "name": "X-Demo-Role",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "enum": [
+                "player",
+                "organizer"
+              ],
+              "type": "string",
+              "default": "player",
+              "title": "X-Demo-Role"
+            }
+          },
+          {
+            "name": "X-Demo-Team",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Demo-Team"
+            }
+          },
+          {
+            "name": "X-Demo-Access",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "maxLength": 256
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Demo-Access"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReplayMarket"
+                }
+              }
+            }
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RunError"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RunError"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/runs/{run_id}/trace": {
+      "get": {
+        "summary": "Trace",
+        "operationId": "downloadTrace",
+        "parameters": [
+          {
+            "name": "run_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Run Id"
+            }
+          },
+          {
+            "name": "X-Demo-Role",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "enum": [
+                "player",
+                "organizer"
+              ],
+              "type": "string",
+              "default": "player",
+              "title": "X-Demo-Role"
+            }
+          },
+          {
+            "name": "X-Demo-Team",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Demo-Team"
+            }
+          },
+          {
+            "name": "X-Demo-Access",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "maxLength": 256
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Demo-Access"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
     "schemas": {
+      "AccountPoint": {
+        "properties": {
+          "trading_date": {
+            "type": "string",
+            "format": "date",
+            "title": "Trading Date"
+          },
+          "cash": {
+            "type": "string",
+            "title": "Cash"
+          },
+          "market_value": {
+            "type": "string",
+            "title": "Market Value"
+          },
+          "equity": {
+            "type": "string",
+            "title": "Equity"
+          },
+          "positions": {
+            "items": {
+              "$ref": "#/components/schemas/ValuedPosition"
+            },
+            "type": "array",
+            "title": "Positions"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "trading_date",
+          "cash",
+          "market_value",
+          "equity",
+          "positions"
+        ],
+        "title": "AccountPoint"
+      },
+      "AllowedActions": {
+        "properties": {
+          "submit": {
+            "type": "boolean",
+            "title": "Submit"
+          },
+          "debug": {
+            "type": "boolean",
+            "title": "Debug"
+          },
+          "final_test": {
+            "type": "boolean",
+            "title": "Final Test"
+          },
+          "publish": {
+            "type": "boolean",
+            "title": "Publish"
+          },
+          "manage_schedule": {
+            "type": "boolean",
+            "title": "Manage Schedule"
+          },
+          "leaderboard": {
+            "type": "boolean",
+            "title": "Leaderboard"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "submit",
+          "debug",
+          "final_test",
+          "publish",
+          "manage_schedule",
+          "leaderboard"
+        ],
+        "title": "AllowedActions"
+      },
       "BaselineSource": {
         "properties": {
           "kind": {
@@ -287,6 +1845,9 @@
             "maxLength": 64,
             "minLength": 1,
             "title": "Baseline Id"
+          },
+          "parameters": {
+            "$ref": "#/components/schemas/StrategyParameters"
           }
         },
         "additionalProperties": false,
@@ -296,6 +1857,175 @@
           "baseline_id"
         ],
         "title": "BaselineSource"
+      },
+      "Batch": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          },
+          "published_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Published At"
+          },
+          "dataset_id": {
+            "type": "string",
+            "title": "Dataset Id",
+            "default": "competition-test-v1"
+          },
+          "rules_version": {
+            "type": "string",
+            "title": "Rules Version",
+            "default": "daily-demo-v1"
+          },
+          "status": {
+            "type": "string",
+            "title": "Status"
+          },
+          "total": {
+            "type": "integer",
+            "title": "Total"
+          },
+          "completed": {
+            "type": "integer",
+            "title": "Completed"
+          },
+          "failed": {
+            "type": "integer",
+            "title": "Failed"
+          },
+          "entries": {
+            "items": {
+              "$ref": "#/components/schemas/BatchEntry"
+            },
+            "type": "array",
+            "title": "Entries"
+          },
+          "round_number": {
+            "type": "integer",
+            "title": "Round Number",
+            "default": 1
+          },
+          "excluded_teams": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Excluded Teams",
+            "default": []
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "created_at",
+          "published_at",
+          "status",
+          "total",
+          "completed",
+          "failed",
+          "entries"
+        ],
+        "title": "Batch"
+      },
+      "BatchEntry": {
+        "properties": {
+          "team_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Team Id"
+          },
+          "team_name": {
+            "type": "string",
+            "title": "Team Name"
+          },
+          "submission": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Submission"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "strategy_name": {
+            "type": "string",
+            "title": "Strategy Name"
+          },
+          "run": {
+            "$ref": "#/components/schemas/Run"
+          },
+          "rank": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Rank"
+          },
+          "metrics": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Metrics"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "equity": {
+            "items": {
+              "$ref": "#/components/schemas/EquityPoint"
+            },
+            "type": "array",
+            "title": "Equity",
+            "default": []
+          },
+          "trade_count": {
+            "type": "integer",
+            "title": "Trade Count",
+            "default": 0
+          },
+          "rejection_count": {
+            "type": "integer",
+            "title": "Rejection Count",
+            "default": 0
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "team_id",
+          "team_name",
+          "submission",
+          "strategy_name",
+          "run"
+        ],
+        "title": "BatchEntry"
       },
       "Catalog": {
         "properties": {
@@ -349,6 +2079,125 @@
         ],
         "title": "CatalogEntry"
       },
+      "Competition": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "title": "Name",
+            "default": "AgentQuant 量化策略挑战赛"
+          },
+          "phase": {
+            "type": "string",
+            "title": "Phase"
+          },
+          "stage": {
+            "type": "string",
+            "enum": [
+              "SCHEDULED",
+              "DEBUG",
+              "FINAL",
+              "CLOSED"
+            ],
+            "title": "Stage"
+          },
+          "mode_control": {
+            "type": "string",
+            "enum": [
+              "schedule",
+              "manual"
+            ],
+            "title": "Mode Control"
+          },
+          "team_count": {
+            "type": "integer",
+            "title": "Team Count"
+          },
+          "server_time": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Server Time"
+          },
+          "schedule": {
+            "$ref": "#/components/schemas/Schedule"
+          },
+          "round_number": {
+            "type": "integer",
+            "title": "Round Number"
+          },
+          "viewer": {
+            "$ref": "#/components/schemas/Viewer"
+          },
+          "allowed_actions": {
+            "$ref": "#/components/schemas/AllowedActions"
+          },
+          "data_notice": {
+            "type": "string",
+            "title": "Data Notice",
+            "default": "演示使用合成行情与匿名因子，排行榜由评测器实际运行生成。"
+          },
+          "validation_dataset_id": {
+            "type": "string",
+            "title": "Validation Dataset Id",
+            "default": "competition-validation-v1"
+          },
+          "training_dataset_id": {
+            "type": "string",
+            "title": "Training Dataset Id",
+            "default": "competition-training-v1"
+          },
+          "test_dataset_id": {
+            "type": "string",
+            "title": "Test Dataset Id",
+            "default": "competition-test-v1"
+          },
+          "teams": {
+            "items": {
+              "$ref": "#/components/schemas/Team"
+            },
+            "type": "array",
+            "title": "Teams"
+          },
+          "submissions": {
+            "items": {
+              "$ref": "#/components/schemas/Submission"
+            },
+            "type": "array",
+            "title": "Submissions"
+          },
+          "batches": {
+            "items": {
+              "$ref": "#/components/schemas/Batch"
+            },
+            "type": "array",
+            "title": "Batches"
+          },
+          "validation_runs": {
+            "items": {
+              "$ref": "#/components/schemas/Run"
+            },
+            "type": "array",
+            "title": "Validation Runs"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "phase",
+          "stage",
+          "mode_control",
+          "team_count",
+          "server_time",
+          "schedule",
+          "round_number",
+          "viewer",
+          "allowed_actions",
+          "teams",
+          "submissions",
+          "batches",
+          "validation_runs"
+        ],
+        "title": "Competition"
+      },
       "CreateRun": {
         "properties": {
           "submission_id": {
@@ -381,6 +2230,18 @@
           },
           "source": {
             "$ref": "#/components/schemas/BaselineSource"
+          },
+          "team_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Team Id"
           }
         },
         "additionalProperties": false,
@@ -390,6 +2251,58 @@
           "source"
         ],
         "title": "CreateSubmission"
+      },
+      "DecisionRecord": {
+        "properties": {
+          "trading_date": {
+            "type": "string",
+            "format": "date",
+            "title": "Trading Date"
+          },
+          "decision": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/Keep"
+              },
+              {
+                "$ref": "#/components/schemas/Target"
+              }
+            ],
+            "title": "Decision",
+            "discriminator": {
+              "propertyName": "action",
+              "mapping": {
+                "KEEP": "#/components/schemas/Keep",
+                "TARGET": "#/components/schemas/Target"
+              }
+            }
+          },
+          "orders": {
+            "items": {
+              "$ref": "#/components/schemas/PlannedOrder"
+            },
+            "type": "array",
+            "title": "Orders"
+          },
+          "snapshot": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Snapshot"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "trading_date",
+          "decision",
+          "orders"
+        ],
+        "title": "DecisionRecord"
       },
       "EquityPoint": {
         "properties": {
@@ -411,6 +2324,136 @@
         ],
         "title": "EquityPoint"
       },
+      "EvaluateRequest": {
+        "properties": {
+          "submission_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Submission Id"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "title": "EvaluateRequest"
+      },
+      "EvaluateResponse": {
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "debug",
+              "final"
+            ],
+            "title": "Kind"
+          },
+          "run": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Run"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "batch_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Batch Id"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "kind"
+        ],
+        "title": "EvaluateResponse"
+      },
+      "EvaluationMetadata": {
+        "properties": {
+          "engine_version": {
+            "type": "string",
+            "const": "daily-v1",
+            "title": "Engine Version",
+            "default": "daily-v1"
+          },
+          "dataset_id": {
+            "type": "string",
+            "title": "Dataset Id"
+          },
+          "dataset_sha256": {
+            "type": "string",
+            "title": "Dataset Sha256"
+          },
+          "rules_version": {
+            "type": "string",
+            "title": "Rules Version"
+          },
+          "rules_sha256": {
+            "type": "string",
+            "title": "Rules Sha256"
+          },
+          "seed": {
+            "type": "integer",
+            "title": "Seed"
+          },
+          "execution_model": {
+            "type": "string",
+            "title": "Execution Model"
+          },
+          "parameters": {
+            "additionalProperties": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "type": "object",
+            "title": "Parameters"
+          },
+          "assumptions": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Assumptions"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "dataset_id",
+          "dataset_sha256",
+          "rules_version",
+          "rules_sha256",
+          "seed",
+          "execution_model",
+          "parameters",
+          "assumptions"
+        ],
+        "title": "EvaluationMetadata"
+      },
       "EvaluationResult": {
         "properties": {
           "metrics": {
@@ -429,6 +2472,40 @@
             },
             "type": "array",
             "title": "Trades"
+          },
+          "rejections": {
+            "items": {
+              "$ref": "#/components/schemas/Rejection"
+            },
+            "type": "array",
+            "title": "Rejections",
+            "default": []
+          },
+          "accounts": {
+            "items": {
+              "$ref": "#/components/schemas/AccountPoint"
+            },
+            "type": "array",
+            "title": "Accounts",
+            "default": []
+          },
+          "decisions": {
+            "items": {
+              "$ref": "#/components/schemas/DecisionRecord"
+            },
+            "type": "array",
+            "title": "Decisions",
+            "default": []
+          },
+          "metadata": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/EvaluationMetadata"
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
         "additionalProperties": false,
@@ -439,6 +2516,35 @@
           "trades"
         ],
         "title": "EvaluationResult"
+      },
+      "FactorRow": {
+        "properties": {
+          "asset_id": {
+            "type": "string",
+            "title": "Asset Id"
+          },
+          "values": {
+            "additionalProperties": {
+              "anyOf": [
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "type": "object",
+            "title": "Values"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "asset_id",
+          "values"
+        ],
+        "title": "FactorRow"
       },
       "HTTPValidationError": {
         "properties": {
@@ -452,6 +2558,19 @@
         },
         "type": "object",
         "title": "HTTPValidationError"
+      },
+      "Keep": {
+        "properties": {
+          "action": {
+            "type": "string",
+            "const": "KEEP",
+            "title": "Action",
+            "default": "KEEP"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "title": "Keep"
       },
       "Metrics": {
         "properties": {
@@ -486,6 +2605,247 @@
           "total_fees"
         ],
         "title": "Metrics"
+      },
+      "ModeSelection": {
+        "properties": {
+          "mode": {
+            "type": "string",
+            "enum": [
+              "debug",
+              "final"
+            ],
+            "title": "Mode"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "mode"
+        ],
+        "title": "ModeSelection"
+      },
+      "PlannedOrder": {
+        "properties": {
+          "asset_id": {
+            "type": "string",
+            "title": "Asset Id"
+          },
+          "side": {
+            "type": "string",
+            "enum": [
+              "BUY",
+              "SELL"
+            ],
+            "title": "Side"
+          },
+          "shares": {
+            "type": "integer",
+            "title": "Shares"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "asset_id",
+          "side",
+          "shares"
+        ],
+        "title": "PlannedOrder"
+      },
+      "PlayerAccess": {
+        "properties": {
+          "token": {
+            "type": "string",
+            "title": "Token"
+          },
+          "team": {
+            "$ref": "#/components/schemas/Team"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "token",
+          "team"
+        ],
+        "title": "PlayerAccess"
+      },
+      "PlayerAccessRequest": {
+        "properties": {
+          "team_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Team Id"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "team_id"
+        ],
+        "title": "PlayerAccessRequest"
+      },
+      "Position": {
+        "properties": {
+          "asset_id": {
+            "type": "string",
+            "title": "Asset Id"
+          },
+          "shares": {
+            "type": "integer",
+            "title": "Shares"
+          },
+          "sellable_shares": {
+            "type": "integer",
+            "title": "Sellable Shares"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "asset_id",
+          "shares",
+          "sellable_shares"
+        ],
+        "title": "Position"
+      },
+      "Rejection": {
+        "properties": {
+          "trading_date": {
+            "type": "string",
+            "format": "date",
+            "title": "Trading Date"
+          },
+          "asset_id": {
+            "type": "string",
+            "title": "Asset Id"
+          },
+          "side": {
+            "type": "string",
+            "enum": [
+              "BUY",
+              "SELL"
+            ],
+            "title": "Side"
+          },
+          "requested_shares": {
+            "type": "integer",
+            "title": "Requested Shares"
+          },
+          "filled_shares": {
+            "type": "integer",
+            "title": "Filled Shares"
+          },
+          "reason": {
+            "type": "string",
+            "title": "Reason"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "trading_date",
+          "asset_id",
+          "side",
+          "requested_shares",
+          "filled_shares",
+          "reason"
+        ],
+        "title": "Rejection"
+      },
+      "ReplayDay": {
+        "properties": {
+          "trading_date": {
+            "type": "string",
+            "format": "date",
+            "title": "Trading Date"
+          },
+          "quotes": {
+            "items": {
+              "$ref": "#/components/schemas/ReplayQuote"
+            },
+            "type": "array",
+            "title": "Quotes"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "trading_date",
+          "quotes"
+        ],
+        "title": "ReplayDay"
+      },
+      "ReplayMarket": {
+        "properties": {
+          "dataset_id": {
+            "type": "string",
+            "title": "Dataset Id"
+          },
+          "price_mode": {
+            "type": "string",
+            "const": "open-close",
+            "title": "Price Mode",
+            "default": "open-close"
+          },
+          "days": {
+            "items": {
+              "$ref": "#/components/schemas/ReplayDay"
+            },
+            "type": "array",
+            "title": "Days"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "dataset_id",
+          "days"
+        ],
+        "title": "ReplayMarket"
+      },
+      "ReplayQuote": {
+        "properties": {
+          "asset_id": {
+            "type": "string",
+            "title": "Asset Id"
+          },
+          "open": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Open"
+          },
+          "close": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Close"
+          },
+          "suspended": {
+            "type": "boolean",
+            "title": "Suspended"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "asset_id",
+          "open",
+          "close",
+          "suspended"
+        ],
+        "title": "ReplayQuote"
       },
       "Run": {
         "properties": {
@@ -535,6 +2895,27 @@
                 "type": "null"
               }
             ]
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "validation",
+              "test"
+            ],
+            "title": "Kind",
+            "default": "validation"
+          },
+          "batch_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Batch Id"
           }
         },
         "additionalProperties": false,
@@ -568,6 +2949,141 @@
         ],
         "title": "RunError"
       },
+      "Schedule": {
+        "properties": {
+          "debug_start": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Debug Start"
+          },
+          "debug_end": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Debug End"
+          },
+          "final_end": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Final End"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "debug_start",
+          "debug_end",
+          "final_end"
+        ],
+        "title": "Schedule"
+      },
+      "Selection": {
+        "properties": {
+          "submission_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Submission Id"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "submission_id"
+        ],
+        "title": "Selection"
+      },
+      "Snapshot": {
+        "properties": {
+          "trading_date": {
+            "type": "string",
+            "format": "date",
+            "title": "Trading Date"
+          },
+          "decision_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Decision At"
+          },
+          "factors": {
+            "items": {
+              "$ref": "#/components/schemas/FactorRow"
+            },
+            "type": "array",
+            "title": "Factors"
+          },
+          "eligible_assets": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Eligible Assets"
+          },
+          "cash": {
+            "type": "string",
+            "title": "Cash"
+          },
+          "positions": {
+            "items": {
+              "$ref": "#/components/schemas/Position"
+            },
+            "type": "array",
+            "title": "Positions"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "trading_date",
+          "decision_at",
+          "factors",
+          "eligible_assets",
+          "cash",
+          "positions"
+        ],
+        "title": "Snapshot"
+      },
+      "StrategyParameters": {
+        "properties": {
+          "factor": {
+            "type": "string",
+            "enum": [
+              "f001",
+              "f002",
+              "f003"
+            ],
+            "title": "Factor",
+            "default": "f001"
+          },
+          "top_k": {
+            "type": "integer",
+            "maximum": 8.0,
+            "minimum": 1.0,
+            "title": "Top K",
+            "default": 1
+          },
+          "exposure_bps": {
+            "type": "integer",
+            "maximum": 10000.0,
+            "minimum": 100.0,
+            "title": "Exposure Bps",
+            "default": 5000
+          },
+          "rebalance_days": {
+            "type": "integer",
+            "maximum": 20.0,
+            "minimum": 1.0,
+            "title": "Rebalance Days",
+            "default": 1
+          },
+          "ascending": {
+            "type": "boolean",
+            "title": "Ascending",
+            "default": false
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "title": "StrategyParameters"
+      },
       "Submission": {
         "properties": {
           "name": {
@@ -578,6 +3094,18 @@
           },
           "source": {
             "$ref": "#/components/schemas/BaselineSource"
+          },
+          "team_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Team Id"
           },
           "id": {
             "type": "string",
@@ -599,6 +3127,85 @@
           "created_at"
         ],
         "title": "Submission"
+      },
+      "Target": {
+        "properties": {
+          "action": {
+            "type": "string",
+            "const": "TARGET",
+            "title": "Action",
+            "default": "TARGET"
+          },
+          "weights": {
+            "items": {
+              "$ref": "#/components/schemas/Weight"
+            },
+            "type": "array",
+            "title": "Weights"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "weights"
+        ],
+        "title": "Target"
+      },
+      "Team": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "maxLength": 80,
+            "minLength": 1,
+            "title": "Name"
+          },
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          },
+          "selected_submission_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Selected Submission Id"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "name",
+          "id",
+          "created_at"
+        ],
+        "title": "Team"
+      },
+      "TeamCreate": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "maxLength": 80,
+            "minLength": 1,
+            "title": "Name"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "name"
+        ],
+        "title": "TeamCreate"
       },
       "Trade": {
         "properties": {
@@ -630,6 +3237,50 @@
           "fee": {
             "type": "string",
             "title": "Fee"
+          },
+          "reference_price": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reference Price"
+          },
+          "commission": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Commission"
+          },
+          "tax": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Tax"
+          },
+          "transfer_fee": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Transfer Fee"
           }
         },
         "additionalProperties": false,
@@ -683,6 +3334,89 @@
           "type"
         ],
         "title": "ValidationError"
+      },
+      "ValuedPosition": {
+        "properties": {
+          "asset_id": {
+            "type": "string",
+            "title": "Asset Id"
+          },
+          "shares": {
+            "type": "integer",
+            "title": "Shares"
+          },
+          "sellable_shares": {
+            "type": "integer",
+            "title": "Sellable Shares"
+          },
+          "mark": {
+            "type": "string",
+            "title": "Mark"
+          },
+          "market_value": {
+            "type": "string",
+            "title": "Market Value"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "asset_id",
+          "shares",
+          "sellable_shares",
+          "mark",
+          "market_value"
+        ],
+        "title": "ValuedPosition"
+      },
+      "Viewer": {
+        "properties": {
+          "role": {
+            "type": "string",
+            "enum": [
+              "player",
+              "organizer"
+            ],
+            "title": "Role",
+            "default": "player"
+          },
+          "team_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Team Id"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "title": "Viewer"
+      },
+      "Weight": {
+        "properties": {
+          "asset_id": {
+            "type": "string",
+            "title": "Asset Id"
+          },
+          "weight_bps": {
+            "type": "integer",
+            "maximum": 10000.0,
+            "minimum": 1.0,
+            "title": "Weight Bps"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "asset_id",
+          "weight_bps"
+        ],
+        "title": "Weight"
       }
     }
   }

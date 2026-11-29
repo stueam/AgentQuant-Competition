@@ -79,21 +79,26 @@ class JobStore:
             row = db.execute("SELECT record FROM submissions WHERE id = ?", (str(data.submission_id),)).fetchone()
             if row is None:
                 return None
-            submission = Submission.model_validate_json(row["record"])
-            run_id = uuid4()
-            spec = RunSpec(
-                run_id=run_id, submission_id=submission.id, dataset_id=data.dataset_id,
-                baseline_id=submission.source.baseline_id, rules_version=rules_version,
-            )
-            now = datetime.now(UTC)
-            db.execute(
-                """INSERT INTO runs (id, submission_id, idempotency_key, request, spec, status, created_at)
-                   VALUES (?, ?, ?, ?, ?, 'QUEUED', ?)""",
-                (str(run_id), str(submission.id), key, data.model_dump_json(), spec.model_dump_json(), now.isoformat()),
-            )
+            return self.enqueue(db, data, key, rules_version, Submission.model_validate_json(row["record"]))
+
+    def enqueue(
+        self, db: sqlite3.Connection, data: CreateRun, key: str, rules_version: str,
+        submission: Submission, *, kind: str = "validation", batch_id: UUID | None = None,
+    ) -> Run:
+        spec = RunSpec(
+            run_id=uuid4(), submission_id=submission.id, dataset_id=data.dataset_id,
+            baseline_id=submission.source.baseline_id, parameters=submission.source.parameters,
+            rules_version=rules_version, kind=kind, batch_id=batch_id,
+        )
+        now = datetime.now(UTC)
+        db.execute(
+            """INSERT INTO runs (id, submission_id, idempotency_key, request, spec, status, created_at)
+               VALUES (?, ?, ?, ?, ?, 'QUEUED', ?)""",
+            (str(spec.run_id), str(submission.id), key, data.model_dump_json(), spec.model_dump_json(), now.isoformat()),
+        )
         return Run(
-            id=run_id, submission_id=submission.id, dataset_id=data.dataset_id,
-            rules_version=rules_version, status="QUEUED", created_at=now,
+            id=spec.run_id, submission_id=submission.id, dataset_id=data.dataset_id,
+            rules_version=rules_version, status="QUEUED", created_at=now, kind=spec.kind, batch_id=batch_id,
         )
 
     def get_run(self, run_id: UUID) -> tuple[Run, EvaluationResult | None] | None:
@@ -103,6 +108,11 @@ class JobStore:
             return None
         result = EvaluationResult.model_validate_json(row["result"]) if row["result"] else None
         return read_run(row), result
+
+    def get_spec(self, run_id: UUID) -> RunSpec | None:
+        with self.connect() as db:
+            row = db.execute("SELECT spec FROM runs WHERE id=?", (str(run_id),)).fetchone()
+        return RunSpec.model_validate_json(row[0]) if row else None
 
     def claim(self, lease_seconds: float = 120) -> Claim | None:
         now = time()
@@ -144,6 +154,7 @@ def read_run(row: sqlite3.Row) -> Run:
     return Run(
         id=spec.run_id, submission_id=spec.submission_id, dataset_id=spec.dataset_id,
         rules_version=spec.rules_version, status=row["status"], created_at=row["created_at"],
+        kind=spec.kind, batch_id=spec.batch_id,
         error=RunError.model_validate_json(row["error"]) if row["error"] else None,
     )
 

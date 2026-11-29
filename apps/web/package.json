@@ -9,6 +9,8 @@
     "generate:api": "openapi-typescript ../../contracts/openapi.json -o src/api.generated.ts"
   },
   "dependencies": {
+    "echarts": "^6.1.0",
+    "lucide-react": "^1.82.0",
     "react": "^19.0.0",
     "react-dom": "^19.0.0"
   },

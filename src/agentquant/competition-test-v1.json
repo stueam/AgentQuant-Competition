@@ -1,0 +1,2894 @@
+{
+  "schema_version": "2",
+  "id": "competition-test-v1",
+  "days": [
+    {
+      "trading_date": "2026-11-02",
+      "decision_at": "2026-11-02T16:00:00+08:00",
+      "market": [
+        {
+          "asset_id": "A001",
+          "open": "12.02",
+          "close": "11.91",
+          "opening_volume": 100000,
+          "limit_up": "13.20",
+          "limit_down": "10.80"
+        },
+        {
+          "asset_id": "A002",
+          "open": "18.04",
+          "close": "18.10",
+          "opening_volume": 113001,
+          "limit_up": "19.80",
+          "limit_down": "16.20"
+        },
+        {
+          "asset_id": "A003",
+          "open": "25.02",
+          "close": "25.29",
+          "opening_volume": 126002,
+          "limit_up": "27.50",
+          "limit_down": "22.50"
+        },
+        {
+          "asset_id": "A004",
+          "open": "8.99",
+          "close": "8.93",
+          "opening_volume": 139003,
+          "limit_up": "9.90",
+          "limit_down": "8.10"
+        },
+        {
+          "asset_id": "A005",
+          "open": "34.93",
+          "close": "34.44",
+          "opening_volume": 152004,
+          "limit_up": "38.50",
+          "limit_down": "31.50"
+        },
+        {
+          "asset_id": "A006",
+          "open": "15.98",
+          "close": "16.11",
+          "opening_volume": 165005,
+          "limit_up": "17.60",
+          "limit_down": "14.40"
+        },
+        {
+          "asset_id": "A007",
+          "open": "22.02",
+          "close": "22.32",
+          "opening_volume": 178006,
+          "limit_up": "24.20",
+          "limit_down": "19.80"
+        },
+        {
+          "asset_id": "A008",
+          "open": "42.08",
+          "close": "41.89",
+          "opening_volume": 191007,
+          "limit_up": "46.20",
+          "limit_down": "37.80"
+        }
+      ],
+      "factors": [
+        {
+          "asset_id": "A001",
+          "available_at": "2026-11-02T15:45:00+08:00",
+          "values": {
+            "f001": -0.008897,
+            "f002": -0.008897,
+            "f003": 0.008897
+          }
+        },
+        {
+          "asset_id": "A002",
+          "available_at": "2026-11-02T15:45:00+08:00",
+          "values": {
+            "f001": 0.003441,
+            "f002": -0.003441,
+            "f003": -0.003441
+          }
+        },
+        {
+          "asset_id": "A003",
+          "available_at": "2026-11-02T15:45:00+08:00",
+          "values": {
+            "f001": 0.010903,
+            "f002": -0.010903,
+            "f003": -0.010903
+          }
+        },
+        {
+          "asset_id": "A004",
+          "available_at": "2026-11-02T15:45:00+08:00",
+          "values": {
+            "f001": -0.006446,
+            "f002": -0.006446,
+            "f003": 0.006446
+          }
+        },
+        {
+          "asset_id": "A005",
+          "available_at": "2026-11-02T15:45:00+08:00",
+          "values": {
+            "f001": -0.014077,
+            "f002": -0.014077,
+            "f003": 0.014077
+          }
+        },
+        {
+          "asset_id": "A006",
+          "available_at": "2026-11-02T15:45:00+08:00",
+          "values": {
+            "f001": 0.008142,
+            "f002": -0.008142,
+            "f003": -0.008142
+          }
+        },
+        {
+          "asset_id": "A007",
+          "available_at": "2026-11-02T15:45:00+08:00",
+          "values": {
+            "f001": 0.013498,
+            "f002": -0.013498,
+            "f003": -0.013498
+          }
+        },
+        {
+          "asset_id": "A008",
+          "available_at": "2026-11-02T15:45:00+08:00",
+          "values": {
+            "f001": -0.004449,
+            "f002": -0.004449,
+            "f003": 0.004449
+          }
+        }
+      ]
+    },
+    {
+      "trading_date": "2026-11-03",
+      "decision_at": "2026-11-03T16:00:00+08:00",
+      "market": [
+        {
+          "asset_id": "A001",
+          "open": "11.93",
+          "close": "11.85",
+          "opening_volume": 107919,
+          "limit_up": "13.10",
+          "limit_down": "10.72"
+        },
+        {
+          "asset_id": "A002",
+          "open": "18.11",
+          "close": "18.28",
+          "opening_volume": 120920,
+          "limit_up": "19.91",
+          "limit_down": "16.29"
+        },
+        {
+          "asset_id": "A003",
+          "open": "25.26",
+          "close": "25.40",
+          "opening_volume": 133921,
+          "limit_up": "27.82",
+          "limit_down": "22.76"
+        },
+        {
+          "asset_id": "A004",
+          "open": "8.91",
+          "close": "8.80",
+          "opening_volume": 146922,
+          "limit_up": "9.82",
+          "limit_down": "8.04"
+        },
+        {
+          "asset_id": "A005",
+          "open": "34.40",
+          "close": "34.15",
+          "opening_volume": 159923,
+          "limit_up": "37.88",
+          "limit_down": "31.00"
+        },
+        {
+          "asset_id": "A006",
+          "open": "16.12",
+          "close": "16.34",
+          "opening_volume": 172924,
+          "limit_up": "17.72",
+          "limit_down": "14.50"
+        },
+        {
+          "asset_id": "A007",
+          "open": "22.36",
+          "close": "22.51",
+          "opening_volume": 185925,
+          "limit_up": "24.55",
+          "limit_down": "20.09"
+        },
+        {
+          "asset_id": "A008",
+          "open": "41.94",
+          "close": "41.60",
+          "opening_volume": 198926,
+          "limit_up": "46.08",
+          "limit_down": "37.70"
+        }
+      ],
+      "factors": [
+        {
+          "asset_id": "A001",
+          "available_at": "2026-11-03T15:45:00+08:00",
+          "values": {
+            "f001": -0.011999,
+            "f002": -0.006661,
+            "f003": 0.006661
+          }
+        },
+        {
+          "asset_id": "A002",
+          "available_at": "2026-11-03T15:45:00+08:00",
+          "values": {
+            "f001": 0.011508,
+            "f002": -0.009444,
+            "f003": -0.009444
+          }
+        },
+        {
+          "asset_id": "A003",
+          "available_at": "2026-11-03T15:45:00+08:00",
+          "values": {
+            "f001": 0.012149,
+            "f002": -0.005608,
+            "f003": -0.005608
+          }
+        },
+        {
+          "asset_id": "A004",
+          "available_at": "2026-11-03T15:45:00+08:00",
+          "values": {
+            "f001": -0.016331,
+            "f002": -0.012463,
+            "f003": 0.012463
+          }
+        },
+        {
+          "asset_id": "A005",
+          "available_at": "2026-11-03T15:45:00+08:00",
+          "values": {
+            "f001": -0.015656,
+            "f002": -0.00721,
+            "f003": 0.00721
+          }
+        },
+        {
+          "asset_id": "A006",
+          "available_at": "2026-11-03T15:45:00+08:00",
+          "values": {
+            "f001": 0.018678,
+            "f002": -0.013793,
+            "f003": -0.013793
+          }
+        },
+        {
+          "asset_id": "A007",
+          "available_at": "2026-11-03T15:45:00+08:00",
+          "values": {
+            "f001": 0.014766,
+            "f002": -0.006668,
+            "f003": -0.006668
+          }
+        },
+        {
+          "asset_id": "A008",
+          "available_at": "2026-11-03T15:45:00+08:00",
+          "values": {
+            "f001": -0.010797,
+            "f002": -0.008128,
+            "f003": 0.008128
+          }
+        }
+      ]
+    },
+    {
+      "trading_date": "2026-11-04",
+      "decision_at": "2026-11-04T16:00:00+08:00",
+      "market": [
+        {
+          "asset_id": "A001",
+          "open": "11.86",
+          "close": "11.85",
+          "opening_volume": 115838,
+          "limit_up": "13.04",
+          "limit_down": "10.66"
+        },
+        {
+          "asset_id": "A002",
+          "open": "18.26",
+          "close": "18.47",
+          "opening_volume": 128839,
+          "limit_up": "20.11",
+          "limit_down": "16.45"
+        },
+        {
+          "asset_id": "A003",
+          "open": "25.35",
+          "close": "25.28",
+          "opening_volume": 141840,
+          "limit_up": "27.94",
+          "limit_down": "22.86"
+        },
+        {
+          "asset_id": "A004",
+          "open": "8.79",
+          "close": "8.67",
+          "opening_volume": 154841,
+          "limit_up": "9.68",
+          "limit_down": "7.92"
+        },
+        {
+          "asset_id": "A005",
+          "open": "34.18",
+          "close": "34.24",
+          "opening_volume": 167842,
+          "limit_up": "37.57",
+          "limit_down": "30.73"
+        },
+        {
+          "asset_id": "A006",
+          "open": "16.37",
+          "close": "16.60",
+          "opening_volume": 180843,
+          "limit_up": "17.97",
+          "limit_down": "14.71"
+        },
+        {
+          "asset_id": "A007",
+          "open": "22.54",
+          "close": "22.51",
+          "opening_volume": 193844,
+          "limit_up": "24.76",
+          "limit_down": "20.26"
+        },
+        {
+          "asset_id": "A008",
+          "open": "41.58",
+          "close": "41.30",
+          "opening_volume": 206845,
+          "limit_up": "45.76",
+          "limit_down": "37.44"
+        }
+      ],
+      "factors": [
+        {
+          "asset_id": "A001",
+          "available_at": "2026-11-04T15:45:00+08:00",
+          "values": {
+            "f001": -0.004647,
+            "f002": -0.00065,
+            "f003": 0.00065
+          }
+        },
+        {
+          "asset_id": "A002",
+          "available_at": "2026-11-04T15:45:00+08:00",
+          "values": {
+            "f001": 0.017377,
+            "f002": -0.011711,
+            "f003": -0.011711
+          }
+        },
+        {
+          "asset_id": "A003",
+          "available_at": "2026-11-04T15:45:00+08:00",
+          "values": {
+            "f001": 0.000734,
+            "f002": -0.002631,
+            "f003": 0.002631
+          }
+        },
+        {
+          "asset_id": "A004",
+          "available_at": "2026-11-04T15:45:00+08:00",
+          "values": {
+            "f001": -0.021121,
+            "f002": -0.013643,
+            "f003": 0.013643
+          }
+        },
+        {
+          "asset_id": "A005",
+          "available_at": "2026-11-04T15:45:00+08:00",
+          "values": {
+            "f001": -0.002468,
+            "f002": -0.001858,
+            "f003": -0.001858
+          }
+        },
+        {
+          "asset_id": "A006",
+          "available_at": "2026-11-04T15:45:00+08:00",
+          "values": {
+            "f001": 0.022514,
+            "f002": -0.014238,
+            "f003": -0.014238
+          }
+        },
+        {
+          "asset_id": "A007",
+          "available_at": "2026-11-04T15:45:00+08:00",
+          "values": {
+            "f001": 0.002692,
+            "f002": -0.001309,
+            "f003": 0.001309
+          }
+        },
+        {
+          "asset_id": "A008",
+          "available_at": "2026-11-04T15:45:00+08:00",
+          "values": {
+            "f001": -0.011693,
+            "f002": -0.006817,
+            "f003": 0.006817
+          }
+        }
+      ]
+    },
+    {
+      "trading_date": "2026-11-05",
+      "decision_at": "2026-11-05T16:00:00+08:00",
+      "market": [
+        {
+          "asset_id": "A001",
+          "open": "11.84",
+          "close": "11.92",
+          "opening_volume": 123757,
+          "limit_up": "13.04",
+          "limit_down": "10.66"
+        },
+        {
+          "asset_id": "A002",
+          "open": "18.43",
+          "close": "18.59",
+          "opening_volume": 136758,
+          "limit_up": "20.32",
+          "limit_down": "16.62"
+        },
+        {
+          "asset_id": "A003",
+          "open": "25.25",
+          "close": "24.98",
+          "opening_volume": 149759,
+          "limit_up": "27.81",
+          "limit_down": "22.75"
+        },
+        {
+          "asset_id": "A004",
+          "open": "8.68",
+          "close": "8.60",
+          "opening_volume": 162760,
+          "limit_up": "9.54",
+          "limit_down": "7.80"
+        },
+        {
+          "asset_id": "A005",
+          "open": "34.31",
+          "close": "34.64",
+          "opening_volume": 175761,
+          "limit_up": "37.66",
+          "limit_down": "30.82"
+        },
+        {
+          "asset_id": "A006",
+          "open": "16.62",
+          "close": "16.78",
+          "opening_volume": 188762,
+          "limit_up": "18.26",
+          "limit_down": "14.94"
+        },
+        {
+          "asset_id": "A007",
+          "open": "22.50",
+          "close": "22.34",
+          "opening_volume": 201763,
+          "limit_up": "24.76",
+          "limit_down": "20.26"
+        },
+        {
+          "asset_id": "A008",
+          "open": "41.22",
+          "close": "41.16",
+          "opening_volume": 214764,
+          "limit_up": "45.43",
+          "limit_down": "37.17"
+        }
+      ],
+      "factors": [
+        {
+          "asset_id": "A001",
+          "available_at": "2026-11-05T15:45:00+08:00",
+          "values": {
+            "f001": 0.005959,
+            "f002": -0.00635,
+            "f003": -0.00635
+          }
+        },
+        {
+          "asset_id": "A002",
+          "available_at": "2026-11-05T15:45:00+08:00",
+          "values": {
+            "f001": 0.015876,
+            "f002": -0.008849,
+            "f003": -0.008849
+          }
+        },
+        {
+          "asset_id": "A003",
+          "available_at": "2026-11-05T15:45:00+08:00",
+          "values": {
+            "f001": -0.01209,
+            "f002": -0.010512,
+            "f003": 0.010512
+          }
+        },
+        {
+          "asset_id": "A004",
+          "available_at": "2026-11-05T15:45:00+08:00",
+          "values": {
+            "f001": -0.017528,
+            "f002": -0.009342,
+            "f003": 0.009342
+          }
+        },
+        {
+          "asset_id": "A005",
+          "available_at": "2026-11-05T15:45:00+08:00",
+          "values": {
+            "f001": 0.010724,
+            "f002": -0.009609,
+            "f003": -0.009609
+          }
+        },
+        {
+          "asset_id": "A006",
+          "available_at": "2026-11-05T15:45:00+08:00",
+          "values": {
+            "f001": 0.018133,
+            "f002": -0.00959,
+            "f003": -0.00959
+          }
+        },
+        {
+          "asset_id": "A007",
+          "available_at": "2026-11-05T15:45:00+08:00",
+          "values": {
+            "f001": -0.007843,
+            "f002": -0.007057,
+            "f003": 0.007057
+          }
+        },
+        {
+          "asset_id": "A008",
+          "available_at": "2026-11-05T15:45:00+08:00",
+          "values": {
+            "f001": -0.005557,
+            "f002": -0.001467,
+            "f003": 0.001467
+          }
+        }
+      ]
+    },
+    {
+      "trading_date": "2026-11-06",
+      "decision_at": "2026-11-06T16:00:00+08:00",
+      "market": [
+        {
+          "asset_id": "A001",
+          "open": "11.90",
+          "close": "12.03",
+          "opening_volume": 131676,
+          "limit_up": "13.11",
+          "limit_down": "10.73"
+        },
+        {
+          "asset_id": "A002",
+          "open": "18.57",
+          "close": "18.60",
+          "opening_volume": 144677,
+          "limit_up": "20.45",
+          "limit_down": "16.73"
+        },
+        {
+          "asset_id": "A003",
+          "open": "25.00",
+          "close": "24.63",
+          "opening_volume": 157678,
+          "limit_up": "27.48",
+          "limit_down": "22.48"
+        },
+        {
+          "asset_id": "A004",
+          "open": "8.62",
+          "close": "8.61",
+          "opening_volume": 170679,
+          "limit_up": "9.46",
+          "limit_down": "7.74"
+        },
+        {
+          "asset_id": "A005",
+          "open": "34.69",
+          "close": "35.14",
+          "opening_volume": 183680,
+          "limit_up": "38.10",
+          "limit_down": "31.18"
+        },
+        {
+          "asset_id": "A006",
+          "open": "16.77",
+          "close": "16.80",
+          "opening_volume": 196681,
+          "limit_up": "18.46",
+          "limit_down": "15.10"
+        },
+        {
+          "asset_id": "A007",
+          "open": "22.30",
+          "close": "22.12",
+          "opening_volume": 209682,
+          "limit_up": "24.57",
+          "limit_down": "20.11"
+        },
+        {
+          "asset_id": "A008",
+          "open": "41.10",
+          "close": "41.31",
+          "opening_volume": 222683,
+          "limit_up": "45.28",
+          "limit_down": "37.04"
+        }
+      ],
+      "factors": [
+        {
+          "asset_id": "A001",
+          "available_at": "2026-11-06T15:45:00+08:00",
+          "values": {
+            "f001": 0.014831,
+            "f002": -0.011021,
+            "f003": -0.011021
+          }
+        },
+        {
+          "asset_id": "A002",
+          "available_at": "2026-11-06T15:45:00+08:00",
+          "values": {
+            "f001": 0.006997,
+            "f002": -0.001687,
+            "f003": -0.001687
+          }
+        },
+        {
+          "asset_id": "A003",
+          "available_at": "2026-11-06T15:45:00+08:00",
+          "values": {
+            "f001": -0.021084,
+            "f002": -0.014777,
+            "f003": 0.014777
+          }
+        },
+        {
+          "asset_id": "A004",
+          "available_at": "2026-11-06T15:45:00+08:00",
+          "values": {
+            "f001": -0.00678,
+            "f002": -0.001175,
+            "f003": 0.001175
+          }
+        },
+        {
+          "asset_id": "A005",
+          "available_at": "2026-11-06T15:45:00+08:00",
+          "values": {
+            "f001": 0.018873,
+            "f002": -0.013107,
+            "f003": -0.013107
+          }
+        },
+        {
+          "asset_id": "A006",
+          "available_at": "2026-11-06T15:45:00+08:00",
+          "values": {
+            "f001": 0.007814,
+            "f002": -0.00206,
+            "f003": -0.00206
+          }
+        },
+        {
+          "asset_id": "A007",
+          "available_at": "2026-11-06T15:45:00+08:00",
+          "values": {
+            "f001": -0.012525,
+            "f002": -0.00829,
+            "f003": 0.00829
+          }
+        },
+        {
+          "asset_id": "A008",
+          "available_at": "2026-11-06T15:45:00+08:00",
+          "values": {
+            "f001": 0.004312,
+            "f002": -0.005192,
+            "f003": -0.005192
+          }
+        }
+      ]
+    },
+    {
+      "trading_date": "2026-11-09",
+      "decision_at": "2026-11-09T16:00:00+08:00",
+      "market": [
+        {
+          "asset_id": "A001",
+          "open": "12.02",
+          "close": "12.15",
+          "opening_volume": 139595,
+          "limit_up": "13.23",
+          "limit_down": "10.83"
+        },
+        {
+          "asset_id": "A002",
+          "open": "18.62",
+          "close": "18.49",
+          "opening_volume": 152596,
+          "limit_up": "20.46",
+          "limit_down": "16.74"
+        },
+        {
+          "asset_id": "A003",
+          "open": "24.68",
+          "close": "24.34",
+          "opening_volume": 165597,
+          "limit_up": "27.09",
+          "limit_down": "22.17"
+        },
+        {
+          "asset_id": "A004",
+          "open": "8.62",
+          "close": "8.69",
+          "opening_volume": 178598,
+          "limit_up": "9.47",
+          "limit_down": "7.75"
+        },
+        {
+          "asset_id": "A005",
+          "open": "35.12",
+          "close": "35.51",
+          "opening_volume": 191599,
+          "limit_up": "38.65",
+          "limit_down": "31.63"
+        },
+        {
+          "asset_id": "A006",
+          "open": "16.77",
+          "close": "16.69",
+          "opening_volume": 204600,
+          "limit_up": "18.48",
+          "limit_down": "15.12"
+        },
+        {
+          "asset_id": "A007",
+          "open": "22.09",
+          "close": "21.98",
+          "opening_volume": 217601,
+          "limit_up": "24.33",
+          "limit_down": "19.91"
+        },
+        {
+          "asset_id": "A008",
+          "open": "41.32",
+          "close": "41.73",
+          "opening_volume": 230602,
+          "limit_up": "45.44",
+          "limit_down": "37.18"
+        }
+      ],
+      "factors": [
+        {
+          "asset_id": "A001",
+          "available_at": "2026-11-09T15:45:00+08:00",
+          "values": {
+            "f001": 0.017589,
+            "f002": -0.010976,
+            "f003": -0.010976
+          }
+        },
+        {
+          "asset_id": "A002",
+          "available_at": "2026-11-09T15:45:00+08:00",
+          "values": {
+            "f001": -0.006028,
+            "f002": -0.007041,
+            "f003": 0.007041
+          }
+        },
+        {
+          "asset_id": "A003",
+          "available_at": "2026-11-09T15:45:00+08:00",
+          "values": {
+            "f001": -0.022471,
+            "f002": -0.013605,
+            "f003": 0.013605
+          }
+        },
+        {
+          "asset_id": "A004",
+          "available_at": "2026-11-09T15:45:00+08:00",
+          "values": {
+            "f001": 0.006961,
+            "f002": -0.007666,
+            "f003": -0.007666
+          }
+        },
+        {
+          "asset_id": "A005",
+          "available_at": "2026-11-09T15:45:00+08:00",
+          "values": {
+            "f001": 0.019093,
+            "f002": -0.011228,
+            "f003": -0.011228
+          }
+        },
+        {
+          "asset_id": "A006",
+          "available_at": "2026-11-09T15:45:00+08:00",
+          "values": {
+            "f001": -0.003777,
+            "f002": -0.005013,
+            "f003": 0.005013
+          }
+        },
+        {
+          "asset_id": "A007",
+          "available_at": "2026-11-09T15:45:00+08:00",
+          "values": {
+            "f001": -0.009747,
+            "f002": -0.004773,
+            "f003": 0.004773
+          }
+        },
+        {
+          "asset_id": "A008",
+          "available_at": "2026-11-09T15:45:00+08:00",
+          "values": {
+            "f001": 0.012993,
+            "f002": -0.009877,
+            "f003": -0.009877
+          }
+        }
+      ]
+    },
+    {
+      "trading_date": "2026-11-10",
+      "decision_at": "2026-11-10T16:00:00+08:00",
+      "market": [
+        {
+          "asset_id": "A001",
+          "open": "12.16",
+          "close": "12.23",
+          "opening_volume": 147514,
+          "limit_up": "13.37",
+          "limit_down": "10.94"
+        },
+        {
+          "asset_id": "A002",
+          "open": "18.53",
+          "close": "18.27",
+          "opening_volume": 160515,
+          "limit_up": "20.34",
+          "limit_down": "16.64"
+        },
+        {
+          "asset_id": "A003",
+          "open": "24.37",
+          "close": "24.19",
+          "opening_volume": 173516,
+          "limit_up": "26.77",
+          "limit_down": "21.91"
+        },
+        {
+          "asset_id": "A004",
+          "open": "8.68",
+          "close": "8.80",
+          "opening_volume": 186517,
+          "limit_up": "9.56",
+          "limit_down": "7.82"
+        },
+        {
+          "asset_id": "A005",
+          "open": "35.44",
+          "close": "35.62",
+          "opening_volume": 199518,
+          "limit_up": "39.06",
+          "limit_down": "31.96"
+        },
+        {
+          "asset_id": "A006",
+          "open": "16.66",
+          "close": "16.52",
+          "opening_volume": 212519,
+          "limit_up": "18.36",
+          "limit_down": "15.02"
+        },
+        {
+          "asset_id": "A007",
+          "open": "21.99",
+          "close": "22.03",
+          "opening_volume": 225520,
+          "limit_up": "24.18",
+          "limit_down": "19.78"
+        },
+        {
+          "asset_id": "A008",
+          "open": "41.81",
+          "close": "42.24",
+          "opening_volume": 238521,
+          "limit_up": "45.90",
+          "limit_down": "37.56"
+        }
+      ],
+      "factors": [
+        {
+          "asset_id": "A001",
+          "available_at": "2026-11-10T15:45:00+08:00",
+          "values": {
+            "f001": 0.01241,
+            "f002": -0.005825,
+            "f003": -0.005825
+          }
+        },
+        {
+          "asset_id": "A002",
+          "available_at": "2026-11-10T15:45:00+08:00",
+          "values": {
+            "f001": -0.018068,
+            "f002": -0.013843,
+            "f003": 0.013843
+          }
+        },
+        {
+          "asset_id": "A003",
+          "available_at": "2026-11-10T15:45:00+08:00",
+          "values": {
+            "f001": -0.015563,
+            "f002": -0.0074,
+            "f003": 0.0074
+          }
+        },
+        {
+          "asset_id": "A004",
+          "available_at": "2026-11-10T15:45:00+08:00",
+          "values": {
+            "f001": 0.018351,
+            "f002": -0.013752,
+            "f003": -0.013752
+          }
+        },
+        {
+          "asset_id": "A005",
+          "available_at": "2026-11-10T15:45:00+08:00",
+          "values": {
+            "f001": 0.011844,
+            "f002": -0.005107,
+            "f003": -0.005107
+          }
+        },
+        {
+          "asset_id": "A006",
+          "available_at": "2026-11-10T15:45:00+08:00",
+          "values": {
+            "f001": -0.011627,
+            "f002": -0.008619,
+            "f003": 0.008619
+          }
+        },
+        {
+          "asset_id": "A007",
+          "available_at": "2026-11-10T15:45:00+08:00",
+          "values": {
+            "f001": -0.001263,
+            "f002": -0.001601,
+            "f003": -0.001601
+          }
+        },
+        {
+          "asset_id": "A008",
+          "available_at": "2026-11-10T15:45:00+08:00",
+          "values": {
+            "f001": 0.016132,
+            "f002": -0.010206,
+            "f003": -0.010206
+          }
+        }
+      ]
+    },
+    {
+      "trading_date": "2026-11-11",
+      "decision_at": "2026-11-11T16:00:00+08:00",
+      "market": [
+        {
+          "asset_id": "A001",
+          "open": "12.25",
+          "close": "12.22",
+          "opening_volume": 155433,
+          "limit_up": "13.45",
+          "limit_down": "11.01"
+        },
+        {
+          "asset_id": "A002",
+          "open": "18.29",
+          "close": "18.00",
+          "opening_volume": 168434,
+          "limit_up": "20.10",
+          "limit_down": "16.44"
+        },
+        {
+          "asset_id": "A003",
+          "open": "24.18",
+          "close": "24.21",
+          "opening_volume": 181435,
+          "limit_up": "26.61",
+          "limit_down": "21.77"
+        },
+        {
+          "asset_id": "A004",
+          "open": "8.78",
+          "close": "8.91",
+          "opening_volume": 194436,
+          "limit_up": "9.68",
+          "limit_down": "7.92"
+        },
+        {
+          "asset_id": "A005",
+          "open": null,
+          "close": null,
+          "opening_volume": 0,
+          "limit_up": "39.18",
+          "limit_down": "32.06",
+          "suspended": true
+        },
+        {
+          "asset_id": "A006",
+          "open": "16.52",
+          "close": "16.40",
+          "opening_volume": 220438,
+          "limit_up": "18.17",
+          "limit_down": "14.87"
+        },
+        {
+          "asset_id": "A007",
+          "open": "22.07",
+          "close": "22.24",
+          "opening_volume": 233439,
+          "limit_up": "24.23",
+          "limit_down": "19.83"
+        },
+        {
+          "asset_id": "A008",
+          "open": "42.31",
+          "close": "42.55",
+          "opening_volume": 246440,
+          "limit_up": "46.46",
+          "limit_down": "38.02"
+        }
+      ],
+      "factors": [
+        {
+          "asset_id": "A001",
+          "available_at": "2026-11-11T15:45:00+08:00",
+          "values": {
+            "f001": 0.000876,
+            "f002": -0.002619,
+            "f003": 0.002619
+          }
+        },
+        {
+          "asset_id": "A002",
+          "available_at": "2026-11-11T15:45:00+08:00",
+          "values": {
+            "f001": -0.024262,
+            "f002": -0.015956,
+            "f003": 0.015956
+          }
+        },
+        {
+          "asset_id": "A003",
+          "available_at": "2026-11-11T15:45:00+08:00",
+          "values": {
+            "f001": -0.00306,
+            "f002": -0.001379,
+            "f003": -0.001379
+          }
+        },
+        {
+          "asset_id": "A004",
+          "available_at": "2026-11-11T15:45:00+08:00",
+          "values": {
+            "f001": 0.02312,
+            "f002": -0.014869,
+            "f003": -0.014869
+          }
+        },
+        {
+          "asset_id": "A005",
+          "available_at": "2026-11-11T15:45:00+08:00",
+          "values": {
+            "f001": 0.000682,
+            "f002": -0.002382,
+            "f003": 0.002382
+          }
+        },
+        {
+          "asset_id": "A006",
+          "available_at": "2026-11-11T15:45:00+08:00",
+          "values": {
+            "f001": -0.012539,
+            "f002": -0.007368,
+            "f003": 0.007368
+          }
+        },
+        {
+          "asset_id": "A007",
+          "available_at": "2026-11-11T15:45:00+08:00",
+          "values": {
+            "f001": 0.008624,
+            "f002": -0.007663,
+            "f003": -0.007663
+          }
+        },
+        {
+          "asset_id": "A008",
+          "available_at": "2026-11-11T15:45:00+08:00",
+          "values": {
+            "f001": 0.011885,
+            "f002": -0.005762,
+            "f003": -0.005762
+          }
+        }
+      ]
+    },
+    {
+      "trading_date": "2026-11-12",
+      "decision_at": "2026-11-12T16:00:00+08:00",
+      "market": [
+        {
+          "asset_id": "A001",
+          "open": "12.24",
+          "close": "12.10",
+          "opening_volume": 163352,
+          "limit_up": "13.44",
+          "limit_down": "11.00"
+        },
+        {
+          "asset_id": "A002",
+          "open": "17.99",
+          "close": "17.76",
+          "opening_volume": 176353,
+          "limit_up": "19.80",
+          "limit_down": "16.20"
+        },
+        {
+          "asset_id": "A003",
+          "open": "24.16",
+          "close": "24.38",
+          "opening_volume": 189354,
+          "limit_up": "26.63",
+          "limit_down": "21.79"
+        },
+        {
+          "asset_id": "A004",
+          "open": "8.90",
+          "close": "9.00",
+          "opening_volume": 202355,
+          "limit_up": "9.80",
+          "limit_down": "8.02"
+        },
+        {
+          "asset_id": "A005",
+          "open": null,
+          "close": null,
+          "opening_volume": 0,
+          "limit_up": "39.18",
+          "limit_down": "32.06",
+          "suspended": true
+        },
+        {
+          "asset_id": "A006",
+          "open": "16.43",
+          "close": "16.40",
+          "opening_volume": 228357,
+          "limit_up": "18.04",
+          "limit_down": "14.76"
+        },
+        {
+          "asset_id": "A007",
+          "open": "22.28",
+          "close": "22.51",
+          "opening_volume": 241358,
+          "limit_up": "24.46",
+          "limit_down": "20.02"
+        },
+        {
+          "asset_id": "A008",
+          "open": "42.55",
+          "close": "42.48",
+          "opening_volume": 254359,
+          "limit_up": "46.80",
+          "limit_down": "38.30"
+        }
+      ],
+      "factors": [
+        {
+          "asset_id": "A001",
+          "available_at": "2026-11-12T15:45:00+08:00",
+          "values": {
+            "f001": -0.012651,
+            "f002": -0.011079,
+            "f003": 0.011079
+          }
+        },
+        {
+          "asset_id": "A002",
+          "available_at": "2026-11-12T15:45:00+08:00",
+          "values": {
+            "f001": -0.022091,
+            "f002": -0.012517,
+            "f003": 0.012517
+          }
+        },
+        {
+          "asset_id": "A003",
+          "available_at": "2026-11-12T15:45:00+08:00",
+          "values": {
+            "f001": 0.010083,
+            "f002": -0.009255,
+            "f003": -0.009255
+          }
+        },
+        {
+          "asset_id": "A004",
+          "available_at": "2026-11-12T15:45:00+08:00",
+          "values": {
+            "f001": 0.019853,
+            "f002": -0.010931,
+            "f003": -0.010931
+          }
+        },
+        {
+          "asset_id": "A005",
+          "available_at": "2026-11-12T15:45:00+08:00",
+          "values": {
+            "f001": -0.00932,
+            "f002": -0.007891,
+            "f003": 0.007891
+          }
+        },
+        {
+          "asset_id": "A006",
+          "available_at": "2026-11-12T15:45:00+08:00",
+          "values": {
+            "f001": -0.006501,
+            "f002": -0.00208,
+            "f003": 0.00208
+          }
+        },
+        {
+          "asset_id": "A007",
+          "available_at": "2026-11-12T15:45:00+08:00",
+          "values": {
+            "f001": 0.014981,
+            "f002": -0.010383,
+            "f003": -0.010383
+          }
+        },
+        {
+          "asset_id": "A008",
+          "available_at": "2026-11-12T15:45:00+08:00",
+          "values": {
+            "f001": 0.001757,
+            "f002": -0.0017,
+            "f003": 0.0017
+          }
+        }
+      ]
+    },
+    {
+      "trading_date": "2026-11-13",
+      "decision_at": "2026-11-13T16:00:00+08:00",
+      "market": [
+        {
+          "asset_id": "A001",
+          "open": "12.09",
+          "close": "11.89",
+          "opening_volume": 171271,
+          "limit_up": "13.31",
+          "limit_down": "10.89"
+        },
+        {
+          "asset_id": "A002",
+          "open": "17.73",
+          "close": "17.64",
+          "opening_volume": 184272,
+          "limit_up": "19.54",
+          "limit_down": "15.98"
+        },
+        {
+          "asset_id": "A003",
+          "open": "24.34",
+          "close": "24.66",
+          "opening_volume": 197273,
+          "limit_up": "26.82",
+          "limit_down": "21.94"
+        },
+        {
+          "asset_id": "A004",
+          "open": "9.00",
+          "close": "9.04",
+          "opening_volume": 210274,
+          "limit_up": "9.90",
+          "limit_down": "8.10"
+        },
+        {
+          "asset_id": "A005",
+          "open": "35.69",
+          "close": "35.37",
+          "opening_volume": 223275,
+          "limit_up": "39.18",
+          "limit_down": "32.06"
+        },
+        {
+          "asset_id": "A006",
+          "open": "16.43",
+          "close": "16.51",
+          "opening_volume": 236276,
+          "limit_up": "18.04",
+          "limit_down": "14.76"
+        },
+        {
+          "asset_id": "A007",
+          "open": "22.51",
+          "close": "22.69",
+          "opening_volume": 249277,
+          "limit_up": "24.76",
+          "limit_down": "20.26"
+        },
+        {
+          "asset_id": "A008",
+          "open": "42.41",
+          "close": "42.03",
+          "opening_volume": 262278,
+          "limit_up": "46.73",
+          "limit_down": "38.23"
+        }
+      ],
+      "factors": [
+        {
+          "asset_id": "A001",
+          "available_at": "2026-11-13T15:45:00+08:00",
+          "values": {
+            "f001": -0.02285,
+            "f002": -0.016203,
+            "f003": 0.016203
+          }
+        },
+        {
+          "asset_id": "A002",
+          "available_at": "2026-11-13T15:45:00+08:00",
+          "values": {
+            "f001": -0.012449,
+            "f002": -0.004938,
+            "f003": 0.004938
+          }
+        },
+        {
+          "asset_id": "A003",
+          "available_at": "2026-11-13T15:45:00+08:00",
+          "values": {
+            "f001": 0.018762,
+            "f002": -0.013208,
+            "f003": -0.013208
+          }
+        },
+        {
+          "asset_id": "A004",
+          "available_at": "2026-11-13T15:45:00+08:00",
+          "values": {
+            "f001": 0.01054,
+            "f002": -0.003982,
+            "f003": -0.003982
+          }
+        },
+        {
+          "asset_id": "A005",
+          "available_at": "2026-11-13T15:45:00+08:00",
+          "values": {
+            "f001": -0.01379,
+            "f002": -0.009055,
+            "f003": 0.009055
+          }
+        },
+        {
+          "asset_id": "A006",
+          "available_at": "2026-11-13T15:45:00+08:00",
+          "values": {
+            "f001": 0.003352,
+            "f002": -0.0046,
+            "f003": -0.0046
+          }
+        },
+        {
+          "asset_id": "A007",
+          "available_at": "2026-11-13T15:45:00+08:00",
+          "values": {
+            "f001": 0.014442,
+            "f002": -0.008212,
+            "f003": -0.008212
+          }
+        },
+        {
+          "asset_id": "A008",
+          "available_at": "2026-11-13T15:45:00+08:00",
+          "values": {
+            "f001": -0.010015,
+            "f002": -0.008995,
+            "f003": 0.008995
+          }
+        }
+      ]
+    },
+    {
+      "trading_date": "2026-11-16",
+      "decision_at": "2026-11-16T16:00:00+08:00",
+      "market": [
+        {
+          "asset_id": "A001",
+          "open": "11.87",
+          "close": "11.68",
+          "opening_volume": 179190,
+          "limit_up": "13.08",
+          "limit_down": "10.70"
+        },
+        {
+          "asset_id": "A002",
+          "open": "17.61",
+          "close": "17.68",
+          "opening_volume": 192191,
+          "limit_up": "19.40",
+          "limit_down": "15.88"
+        },
+        {
+          "asset_id": "A003",
+          "open": "24.67",
+          "close": "24.96",
+          "opening_volume": 205192,
+          "limit_up": "27.13",
+          "limit_down": "22.19"
+        },
+        {
+          "asset_id": "A004",
+          "open": "9.06",
+          "close": "9.04",
+          "opening_volume": 218193,
+          "limit_up": "9.94",
+          "limit_down": "8.14"
+        },
+        {
+          "asset_id": "A005",
+          "open": "35.43",
+          "close": "35.23",
+          "opening_volume": 231194,
+          "limit_up": "38.91",
+          "limit_down": "31.83"
+        },
+        {
+          "asset_id": "A006",
+          "open": "16.51",
+          "close": "16.66",
+          "opening_volume": 244195,
+          "limit_up": "18.16",
+          "limit_down": "14.86"
+        },
+        {
+          "asset_id": "A007",
+          "open": "22.65",
+          "close": "22.69",
+          "opening_volume": 257196,
+          "limit_up": "24.96",
+          "limit_down": "20.42"
+        },
+        {
+          "asset_id": "A008",
+          "open": "41.95",
+          "close": "41.41",
+          "opening_volume": 270197,
+          "limit_up": "46.23",
+          "limit_down": "37.83"
+        }
+      ],
+      "factors": [
+        {
+          "asset_id": "A001",
+          "available_at": "2026-11-16T15:45:00+08:00",
+          "values": {
+            "f001": -0.025697,
+            "f002": -0.015975,
+            "f003": 0.015975
+          }
+        },
+        {
+          "asset_id": "A002",
+          "available_at": "2026-11-16T15:45:00+08:00",
+          "values": {
+            "f001": 0.000738,
+            "f002": -0.003701,
+            "f003": -0.003701
+          }
+        },
+        {
+          "asset_id": "A003",
+          "available_at": "2026-11-16T15:45:00+08:00",
+          "values": {
+            "f001": 0.019869,
+            "f002": -0.011944,
+            "f003": -0.011944
+          }
+        },
+        {
+          "asset_id": "A004",
+          "available_at": "2026-11-16T15:45:00+08:00",
+          "values": {
+            "f001": -0.000335,
+            "f002": -0.002724,
+            "f003": 0.002724
+          }
+        },
+        {
+          "asset_id": "A005",
+          "available_at": "2026-11-16T15:45:00+08:00",
+          "values": {
+            "f001": -0.010948,
+            "f002": -0.005515,
+            "f003": 0.005515
+          }
+        },
+        {
+          "asset_id": "A006",
+          "available_at": "2026-11-16T15:45:00+08:00",
+          "values": {
+            "f001": 0.012137,
+            "f002": -0.009377,
+            "f003": -0.009377
+          }
+        },
+        {
+          "asset_id": "A007",
+          "available_at": "2026-11-16T15:45:00+08:00",
+          "values": {
+            "f001": 0.006722,
+            "f002": -0.001795,
+            "f003": -0.001795
+          }
+        },
+        {
+          "asset_id": "A008",
+          "available_at": "2026-11-16T15:45:00+08:00",
+          "values": {
+            "f001": -0.018278,
+            "f002": -0.012881,
+            "f003": 0.012881
+          }
+        }
+      ]
+    },
+    {
+      "trading_date": "2026-11-17",
+      "decision_at": "2026-11-17T16:00:00+08:00",
+      "market": [
+        {
+          "asset_id": "A001",
+          "open": "11.66",
+          "close": "11.54",
+          "opening_volume": 187109,
+          "limit_up": "12.85",
+          "limit_down": "10.51"
+        },
+        {
+          "asset_id": "A002",
+          "open": "17.69",
+          "close": "17.87",
+          "opening_volume": 200110,
+          "limit_up": "19.45",
+          "limit_down": "15.91"
+        },
+        {
+          "asset_id": "A003",
+          "open": "25.01",
+          "close": "25.17",
+          "opening_volume": 213111,
+          "limit_up": "27.46",
+          "limit_down": "22.46"
+        },
+        {
+          "asset_id": "A004",
+          "open": "9.06",
+          "close": "9.00",
+          "opening_volume": 226112,
+          "limit_up": "9.94",
+          "limit_down": "8.14"
+        },
+        {
+          "asset_id": "A005",
+          "open": "35.23",
+          "close": "35.26",
+          "opening_volume": 239113,
+          "limit_up": "38.75",
+          "limit_down": "31.71"
+        },
+        {
+          "asset_id": "A006",
+          "open": "16.63",
+          "close": "16.79",
+          "opening_volume": 252114,
+          "limit_up": "18.33",
+          "limit_down": "14.99"
+        },
+        {
+          "asset_id": "A007",
+          "open": "22.65",
+          "close": "22.51",
+          "opening_volume": 265115,
+          "limit_up": "24.96",
+          "limit_down": "20.42"
+        },
+        {
+          "asset_id": "A008",
+          "open": "41.40",
+          "close": "40.93",
+          "opening_volume": 278116,
+          "limit_up": "45.55",
+          "limit_down": "37.27"
+        }
+      ],
+      "factors": [
+        {
+          "asset_id": "A001",
+          "available_at": "2026-11-17T15:45:00+08:00",
+          "values": {
+            "f001": -0.020162,
+            "f002": -0.010577,
+            "f003": 0.010577
+          }
+        },
+        {
+          "asset_id": "A002",
+          "available_at": "2026-11-17T15:45:00+08:00",
+          "values": {
+            "f001": 0.012186,
+            "f002": -0.009965,
+            "f003": -0.009965
+          }
+        },
+        {
+          "asset_id": "A003",
+          "available_at": "2026-11-17T15:45:00+08:00",
+          "values": {
+            "f001": 0.013581,
+            "f002": -0.006415,
+            "f003": -0.006415
+          }
+        },
+        {
+          "asset_id": "A004",
+          "available_at": "2026-11-17T15:45:00+08:00",
+          "values": {
+            "f001": -0.007782,
+            "f002": -0.006148,
+            "f003": 0.006148
+          }
+        },
+        {
+          "asset_id": "A005",
+          "available_at": "2026-11-17T15:45:00+08:00",
+          "values": {
+            "f001": -0.002366,
+            "f002": -0.000943,
+            "f003": -0.000943
+          }
+        },
+        {
+          "asset_id": "A006",
+          "available_at": "2026-11-17T15:45:00+08:00",
+          "values": {
+            "f001": 0.015398,
+            "f002": -0.009772,
+            "f003": -0.009772
+          }
+        },
+        {
+          "asset_id": "A007",
+          "available_at": "2026-11-17T15:45:00+08:00",
+          "values": {
+            "f001": -0.00521,
+            "f002": -0.006287,
+            "f003": 0.006287
+          }
+        },
+        {
+          "asset_id": "A008",
+          "available_at": "2026-11-17T15:45:00+08:00",
+          "values": {
+            "f001": -0.019201,
+            "f002": -0.011473,
+            "f003": 0.011473
+          }
+        }
+      ]
+    },
+    {
+      "trading_date": "2026-11-18",
+      "decision_at": "2026-11-18T16:00:00+08:00",
+      "market": [
+        {
+          "asset_id": "A001",
+          "open": "11.54",
+          "close": "11.51",
+          "opening_volume": 195028,
+          "limit_up": "12.69",
+          "limit_down": "10.39"
+        },
+        {
+          "asset_id": "A002",
+          "open": "17.90",
+          "close": "18.11",
+          "opening_volume": 208029,
+          "limit_up": "19.66",
+          "limit_down": "16.08"
+        },
+        {
+          "asset_id": "A003",
+          "open": "25.21",
+          "close": "25.19",
+          "opening_volume": 221030,
+          "limit_up": "27.69",
+          "limit_down": "22.65"
+        },
+        {
+          "asset_id": "A004",
+          "open": "9.00",
+          "close": "8.96",
+          "opening_volume": 234031,
+          "limit_up": "9.90",
+          "limit_down": "8.10"
+        },
+        {
+          "asset_id": "A005",
+          "open": "35.20",
+          "close": "35.45",
+          "opening_volume": 247032,
+          "limit_up": "38.79",
+          "limit_down": "31.73"
+        },
+        {
+          "asset_id": "A006",
+          "open": "16.76",
+          "close": "16.85",
+          "opening_volume": 260033,
+          "limit_up": "18.47",
+          "limit_down": "15.11"
+        },
+        {
+          "asset_id": "A007",
+          "open": "22.50",
+          "close": "22.22",
+          "opening_volume": 273034,
+          "limit_up": "24.76",
+          "limit_down": "20.26"
+        },
+        {
+          "asset_id": "A008",
+          "open": "40.99",
+          "close": "40.78",
+          "opening_volume": 106035,
+          "limit_up": "45.02",
+          "limit_down": "36.84"
+        }
+      ],
+      "factors": [
+        {
+          "asset_id": "A001",
+          "available_at": "2026-11-18T15:45:00+08:00",
+          "values": {
+            "f001": -0.008641,
+            "f002": -0.002295,
+            "f003": 0.002295
+          }
+        },
+        {
+          "asset_id": "A002",
+          "available_at": "2026-11-18T15:45:00+08:00",
+          "values": {
+            "f001": 0.017499,
+            "f002": -0.01152,
+            "f003": -0.01152
+          }
+        },
+        {
+          "asset_id": "A003",
+          "available_at": "2026-11-18T15:45:00+08:00",
+          "values": {
+            "f001": 0.003216,
+            "f002": -0.000633,
+            "f003": 0.000633
+          }
+        },
+        {
+          "asset_id": "A004",
+          "available_at": "2026-11-18T15:45:00+08:00",
+          "values": {
+            "f001": -0.008487,
+            "f002": -0.004798,
+            "f003": 0.004798
+          }
+        },
+        {
+          "asset_id": "A005",
+          "available_at": "2026-11-18T15:45:00+08:00",
+          "values": {
+            "f001": 0.00775,
+            "f002": -0.007184,
+            "f003": -0.007184
+          }
+        },
+        {
+          "asset_id": "A006",
+          "available_at": "2026-11-18T15:45:00+08:00",
+          "values": {
+            "f001": 0.011093,
+            "f002": -0.00523,
+            "f003": -0.00523
+          }
+        },
+        {
+          "asset_id": "A007",
+          "available_at": "2026-11-18T15:45:00+08:00",
+          "values": {
+            "f001": -0.016382,
+            "f002": -0.01261,
+            "f003": 0.01261
+          }
+        },
+        {
+          "asset_id": "A008",
+          "available_at": "2026-11-18T15:45:00+08:00",
+          "values": {
+            "f001": -0.011954,
+            "f002": -0.00507,
+            "f003": 0.00507
+          }
+        }
+      ]
+    },
+    {
+      "trading_date": "2026-11-19",
+      "decision_at": "2026-11-19T16:00:00+08:00",
+      "market": [
+        {
+          "asset_id": "A001",
+          "open": "11.53",
+          "close": "11.59",
+          "opening_volume": 202947,
+          "limit_up": "12.66",
+          "limit_down": "10.36"
+        },
+        {
+          "asset_id": "A002",
+          "open": "18.14",
+          "close": "18.29",
+          "opening_volume": 215948,
+          "limit_up": "19.92",
+          "limit_down": "16.30"
+        },
+        {
+          "asset_id": "A003",
+          "open": "25.19",
+          "close": "25.04",
+          "opening_volume": 228949,
+          "limit_up": "27.71",
+          "limit_down": "22.67"
+        },
+        {
+          "asset_id": "A004",
+          "open": "8.94",
+          "close": "8.95",
+          "opening_volume": 241950,
+          "limit_up": "9.86",
+          "limit_down": "8.06"
+        },
+        {
+          "asset_id": "A005",
+          "open": "35.39",
+          "close": "35.75",
+          "opening_volume": 254951,
+          "limit_up": "39.00",
+          "limit_down": "31.91"
+        },
+        {
+          "asset_id": "A006",
+          "open": "16.85",
+          "close": "16.81",
+          "opening_volume": 267952,
+          "limit_up": "18.54",
+          "limit_down": "15.17"
+        },
+        {
+          "asset_id": "A007",
+          "open": "22.25",
+          "close": "21.93",
+          "opening_volume": 100953,
+          "limit_up": "24.44",
+          "limit_down": "20.00"
+        },
+        {
+          "asset_id": "A008",
+          "open": "40.86",
+          "close": "41.02",
+          "opening_volume": 113954,
+          "limit_up": "44.86",
+          "limit_down": "36.70"
+        }
+      ],
+      "factors": [
+        {
+          "asset_id": "A001",
+          "available_at": "2026-11-19T15:45:00+08:00",
+          "values": {
+            "f001": 0.004085,
+            "f002": -0.005462,
+            "f003": -0.005462
+          }
+        },
+        {
+          "asset_id": "A002",
+          "available_at": "2026-11-19T15:45:00+08:00",
+          "values": {
+            "f001": 0.015015,
+            "f002": -0.008104,
+            "f003": -0.008104
+          }
+        },
+        {
+          "asset_id": "A003",
+          "available_at": "2026-11-19T15:45:00+08:00",
+          "values": {
+            "f001": -0.006258,
+            "f002": -0.005878,
+            "f003": 0.005878
+          }
+        },
+        {
+          "asset_id": "A004",
+          "available_at": "2026-11-19T15:45:00+08:00",
+          "values": {
+            "f001": -0.002253,
+            "f002": -0.000626,
+            "f003": -0.000626
+          }
+        },
+        {
+          "asset_id": "A005",
+          "available_at": "2026-11-19T15:45:00+08:00",
+          "values": {
+            "f001": 0.01442,
+            "f002": -0.010109,
+            "f003": -0.010109
+          }
+        },
+        {
+          "asset_id": "A006",
+          "available_at": "2026-11-19T15:45:00+08:00",
+          "values": {
+            "f001": 0.000538,
+            "f002": -0.0026,
+            "f003": 0.0026
+          }
+        },
+        {
+          "asset_id": "A007",
+          "available_at": "2026-11-19T15:45:00+08:00",
+          "values": {
+            "f001": -0.021947,
+            "f002": -0.014381,
+            "f003": 0.014381
+          }
+        },
+        {
+          "asset_id": "A008",
+          "available_at": "2026-11-19T15:45:00+08:00",
+          "values": {
+            "f001": 0.000893,
+            "f002": -0.003935,
+            "f003": -0.003935
+          }
+        }
+      ]
+    },
+    {
+      "trading_date": "2026-11-20",
+      "decision_at": "2026-11-20T16:00:00+08:00",
+      "market": [
+        {
+          "asset_id": "A001",
+          "open": "11.61",
+          "close": "11.72",
+          "opening_volume": 210866,
+          "limit_up": "12.75",
+          "limit_down": "10.43"
+        },
+        {
+          "asset_id": "A002",
+          "open": "18.29",
+          "close": "18.32",
+          "opening_volume": 223867,
+          "limit_up": "20.12",
+          "limit_down": "16.46"
+        },
+        {
+          "asset_id": "A003",
+          "open": "25.00",
+          "close": "24.83",
+          "opening_volume": 236868,
+          "limit_up": "27.54",
+          "limit_down": "22.54"
+        },
+        {
+          "asset_id": "A004",
+          "open": "8.93",
+          "close": "9.00",
+          "opening_volume": 249869,
+          "limit_up": "9.85",
+          "limit_down": "8.05"
+        },
+        {
+          "asset_id": "A005",
+          "open": "35.74",
+          "close": "36.03",
+          "opening_volume": 262870,
+          "limit_up": "39.33",
+          "limit_down": "32.18"
+        },
+        {
+          "asset_id": "A006",
+          "open": "16.84",
+          "close": "16.66",
+          "opening_volume": 275871,
+          "limit_up": "18.49",
+          "limit_down": "15.13"
+        },
+        {
+          "asset_id": "A007",
+          "open": "21.97",
+          "close": "21.74",
+          "opening_volume": 108872,
+          "limit_up": "24.12",
+          "limit_down": "19.74",
+          "in_universe": false
+        },
+        {
+          "asset_id": "A008",
+          "open": "41.04",
+          "close": "41.54",
+          "opening_volume": 121873,
+          "limit_up": "45.12",
+          "limit_down": "36.92"
+        }
+      ],
+      "factors": [
+        {
+          "asset_id": "A001",
+          "available_at": "2026-11-20T15:45:00+08:00",
+          "values": {
+            "f001": 0.012895,
+            "f002": -0.009618,
+            "f003": -0.009618
+          }
+        },
+        {
+          "asset_id": "A002",
+          "available_at": "2026-11-20T15:45:00+08:00",
+          "values": {
+            "f001": 0.006467,
+            "f002": -0.001605,
+            "f003": -0.001605
+          }
+        },
+        {
+          "asset_id": "A003",
+          "available_at": "2026-11-20T15:45:00+08:00",
+          "values": {
+            "f001": -0.010415,
+            "f002": -0.006888,
+            "f003": 0.006888
+          }
+        },
+        {
+          "asset_id": "A004",
+          "available_at": "2026-11-20T15:45:00+08:00",
+          "values": {
+            "f001": 0.007922,
+            "f002": -0.007546,
+            "f003": -0.007546
+          }
+        },
+        {
+          "asset_id": "A005",
+          "available_at": "2026-11-20T15:45:00+08:00",
+          "values": {
+            "f001": 0.014104,
+            "f002": -0.008039,
+            "f003": -0.008039
+          }
+        },
+        {
+          "asset_id": "A006",
+          "available_at": "2026-11-20T15:45:00+08:00",
+          "values": {
+            "f001": -0.01211,
+            "f002": -0.01055,
+            "f003": 0.01055
+          }
+        },
+        {
+          "asset_id": "A007",
+          "available_at": "2026-11-20T15:45:00+08:00",
+          "values": {
+            "f001": -0.019282,
+            "f002": -0.010654,
+            "f003": 0.010654
+          }
+        },
+        {
+          "asset_id": "A008",
+          "available_at": "2026-11-20T15:45:00+08:00",
+          "values": {
+            "f001": 0.014426,
+            "f002": -0.012064,
+            "f003": -0.012064
+          }
+        }
+      ]
+    },
+    {
+      "trading_date": "2026-11-23",
+      "decision_at": "2026-11-23T16:00:00+08:00",
+      "market": [
+        {
+          "asset_id": "A001",
+          "open": "11.72",
+          "close": "11.82",
+          "opening_volume": 218785,
+          "limit_up": "12.89",
+          "limit_down": "10.55"
+        },
+        {
+          "asset_id": "A002",
+          "open": "18.29",
+          "close": "18.20",
+          "opening_volume": 231786,
+          "limit_up": "20.15",
+          "limit_down": "16.49"
+        },
+        {
+          "asset_id": "A003",
+          "open": "24.79",
+          "close": "24.71",
+          "opening_volume": 244787,
+          "limit_up": "27.31",
+          "limit_down": "22.35"
+        },
+        {
+          "asset_id": "A004",
+          "open": "9.00",
+          "close": "9.11",
+          "opening_volume": 257788,
+          "limit_up": "9.90",
+          "limit_down": "8.10"
+        },
+        {
+          "asset_id": "A005",
+          "open": "36.08",
+          "close": "36.13",
+          "opening_volume": 270789,
+          "limit_up": "39.63",
+          "limit_down": "32.43"
+        },
+        {
+          "asset_id": "A006",
+          "open": "16.69",
+          "close": "16.43",
+          "opening_volume": 103790,
+          "limit_up": "18.33",
+          "limit_down": "14.99"
+        },
+        {
+          "asset_id": "A007",
+          "open": "21.75",
+          "close": "21.69",
+          "opening_volume": 116791,
+          "limit_up": "23.91",
+          "limit_down": "19.57",
+          "in_universe": false
+        },
+        {
+          "asset_id": "A008",
+          "open": "41.48",
+          "close": "42.15",
+          "opening_volume": 129792,
+          "limit_up": "45.69",
+          "limit_down": "37.39"
+        }
+      ],
+      "factors": [
+        {
+          "asset_id": "A001",
+          "available_at": "2026-11-23T15:45:00+08:00",
+          "values": {
+            "f001": 0.014506,
+            "f002": -0.008735,
+            "f003": -0.008735
+          }
+        },
+        {
+          "asset_id": "A002",
+          "available_at": "2026-11-23T15:45:00+08:00",
+          "values": {
+            "f001": -0.003833,
+            "f002": -0.004796,
+            "f003": 0.004796
+          }
+        },
+        {
+          "asset_id": "A003",
+          "available_at": "2026-11-23T15:45:00+08:00",
+          "values": {
+            "f001": -0.007317,
+            "f002": -0.003184,
+            "f003": 0.003184
+          }
+        },
+        {
+          "asset_id": "A004",
+          "available_at": "2026-11-23T15:45:00+08:00",
+          "values": {
+            "f001": 0.017173,
+            "f002": -0.012646,
+            "f003": -0.012646
+          }
+        },
+        {
+          "asset_id": "A005",
+          "available_at": "2026-11-23T15:45:00+08:00",
+          "values": {
+            "f001": 0.006297,
+            "f002": -0.001474,
+            "f003": -0.001474
+          }
+        },
+        {
+          "asset_id": "A006",
+          "available_at": "2026-11-23T15:45:00+08:00",
+          "values": {
+            "f001": -0.021613,
+            "f002": -0.015282,
+            "f003": 0.015282
+          }
+        },
+        {
+          "asset_id": "A007",
+          "available_at": "2026-11-23T15:45:00+08:00",
+          "values": {
+            "f001": -0.009146,
+            "f002": -0.002754,
+            "f003": 0.002754
+          }
+        },
+        {
+          "asset_id": "A008",
+          "available_at": "2026-11-23T15:45:00+08:00",
+          "values": {
+            "f001": 0.023449,
+            "f002": -0.016211,
+            "f003": -0.016211
+          }
+        }
+      ]
+    },
+    {
+      "trading_date": "2026-11-24",
+      "decision_at": "2026-11-24T16:00:00+08:00",
+      "market": [
+        {
+          "asset_id": "A001",
+          "open": "11.80",
+          "close": "11.84",
+          "opening_volume": 226704,
+          "limit_up": "13.00",
+          "limit_down": "10.64"
+        },
+        {
+          "asset_id": "A002",
+          "open": "18.17",
+          "close": "18.02",
+          "opening_volume": 239705,
+          "limit_up": "20.02",
+          "limit_down": "16.38"
+        },
+        {
+          "asset_id": "A003",
+          "open": "24.70",
+          "close": "24.79",
+          "opening_volume": 252706,
+          "limit_up": "27.18",
+          "limit_down": "22.24"
+        },
+        {
+          "asset_id": "A004",
+          "open": "9.12",
+          "close": "9.24",
+          "opening_volume": 265707,
+          "limit_up": "10.02",
+          "limit_down": "8.20"
+        },
+        {
+          "asset_id": "A005",
+          "open": "36.20",
+          "close": "35.94",
+          "opening_volume": 278708,
+          "limit_up": "39.74",
+          "limit_down": "32.52"
+        },
+        {
+          "asset_id": "A006",
+          "open": "16.44",
+          "close": "16.20",
+          "opening_volume": 111709,
+          "limit_up": "18.07",
+          "limit_down": "14.79"
+        },
+        {
+          "asset_id": "A007",
+          "open": "21.66",
+          "close": "21.80",
+          "opening_volume": 124710,
+          "limit_up": "23.86",
+          "limit_down": "19.52",
+          "in_universe": false
+        },
+        {
+          "asset_id": "A008",
+          "open": "42.07",
+          "close": "42.70",
+          "opening_volume": 137711,
+          "limit_up": "46.37",
+          "limit_down": "37.94"
+        }
+      ],
+      "factors": [
+        {
+          "asset_id": "A001",
+          "available_at": "2026-11-24T15:45:00+08:00",
+          "values": {
+            "f001": 0.008844,
+            "f002": -0.003603,
+            "f003": -0.003603
+          }
+        },
+        {
+          "asset_id": "A002",
+          "available_at": "2026-11-24T15:45:00+08:00",
+          "values": {
+            "f001": -0.010914,
+            "f002": -0.008037,
+            "f003": 0.008037
+          }
+        },
+        {
+          "asset_id": "A003",
+          "available_at": "2026-11-24T15:45:00+08:00",
+          "values": {
+            "f001": 0.001633,
+            "f002": -0.003544,
+            "f003": -0.003544
+          }
+        },
+        {
+          "asset_id": "A004",
+          "available_at": "2026-11-24T15:45:00+08:00",
+          "values": {
+            "f001": 0.020916,
+            "f002": -0.013329,
+            "f003": -0.013329
+          }
+        },
+        {
+          "asset_id": "A005",
+          "available_at": "2026-11-24T15:45:00+08:00",
+          "values": {
+            "f001": -0.006197,
+            "f002": -0.007081,
+            "f003": 0.007081
+          }
+        },
+        {
+          "asset_id": "A006",
+          "available_at": "2026-11-24T15:45:00+08:00",
+          "values": {
+            "f001": -0.023891,
+            "f002": -0.014721,
+            "f003": 0.014721
+          }
+        },
+        {
+          "asset_id": "A007",
+          "available_at": "2026-11-24T15:45:00+08:00",
+          "values": {
+            "f001": 0.004618,
+            "f002": -0.00627,
+            "f003": -0.00627
+          }
+        },
+        {
+          "asset_id": "A008",
+          "available_at": "2026-11-24T15:45:00+08:00",
+          "values": {
+            "f001": 0.024673,
+            "f002": -0.014947,
+            "f003": -0.014947
+          }
+        }
+      ]
+    },
+    {
+      "trading_date": "2026-11-25",
+      "decision_at": "2026-11-25T16:00:00+08:00",
+      "market": [
+        {
+          "asset_id": "A001",
+          "open": "11.82",
+          "close": "11.78",
+          "opening_volume": 234623,
+          "limit_up": "13.02",
+          "limit_down": "10.66"
+        },
+        {
+          "asset_id": "A002",
+          "open": "18.02",
+          "close": "17.90",
+          "opening_volume": 247624,
+          "limit_up": "19.82",
+          "limit_down": "16.22"
+        },
+        {
+          "asset_id": "A003",
+          "open": "24.83",
+          "close": "25.08",
+          "opening_volume": 260625,
+          "limit_up": "27.27",
+          "limit_down": "22.31"
+        },
+        {
+          "asset_id": "A004",
+          "open": "9.26",
+          "close": "9.34",
+          "opening_volume": 273626,
+          "limit_up": "10.16",
+          "limit_down": "8.32"
+        },
+        {
+          "asset_id": "A005",
+          "open": "35.96",
+          "close": "35.45",
+          "opening_volume": 106627,
+          "limit_up": "39.53",
+          "limit_down": "32.35"
+        },
+        {
+          "asset_id": "A006",
+          "open": "16.18",
+          "close": "16.04",
+          "opening_volume": 119628,
+          "limit_up": "17.82",
+          "limit_down": "14.58"
+        },
+        {
+          "asset_id": "A007",
+          "open": "21.76",
+          "close": "22.04",
+          "opening_volume": 132629,
+          "limit_up": "23.98",
+          "limit_down": "19.62",
+          "in_universe": false
+        },
+        {
+          "asset_id": "A008",
+          "open": "42.67",
+          "close": "43.06",
+          "opening_volume": 145630,
+          "limit_up": "46.97",
+          "limit_down": "38.43"
+        }
+      ],
+      "factors": [
+        {
+          "asset_id": "A001",
+          "available_at": "2026-11-25T15:45:00+08:00",
+          "values": {
+            "f001": -0.000984,
+            "f002": -0.003146,
+            "f003": 0.003146
+          }
+        },
+        {
+          "asset_id": "A002",
+          "available_at": "2026-11-25T15:45:00+08:00",
+          "values": {
+            "f001": -0.011346,
+            "f002": -0.006524,
+            "f003": 0.006524
+          }
+        },
+        {
+          "asset_id": "A003",
+          "available_at": "2026-11-25T15:45:00+08:00",
+          "values": {
+            "f001": 0.012306,
+            "f002": -0.010179,
+            "f003": -0.010179
+          }
+        },
+        {
+          "asset_id": "A004",
+          "available_at": "2026-11-25T15:45:00+08:00",
+          "values": {
+            "f001": 0.016882,
+            "f002": -0.008884,
+            "f003": -0.008884
+          }
+        },
+        {
+          "asset_id": "A005",
+          "available_at": "2026-11-25T15:45:00+08:00",
+          "values": {
+            "f001": -0.018417,
+            "f002": -0.014168,
+            "f003": 0.014168
+          }
+        },
+        {
+          "asset_id": "A006",
+          "available_at": "2026-11-25T15:45:00+08:00",
+          "values": {
+            "f001": -0.017787,
+            "f002": -0.008955,
+            "f003": 0.008955
+          }
+        },
+        {
+          "asset_id": "A007",
+          "available_at": "2026-11-25T15:45:00+08:00",
+          "values": {
+            "f001": 0.016686,
+            "f002": -0.012924,
+            "f003": -0.012924
+          }
+        },
+        {
+          "asset_id": "A008",
+          "available_at": "2026-11-25T15:45:00+08:00",
+          "values": {
+            "f001": 0.018075,
+            "f002": -0.009107,
+            "f003": -0.009107
+          }
+        }
+      ]
+    },
+    {
+      "trading_date": "2026-11-26",
+      "decision_at": "2026-11-26T16:00:00+08:00",
+      "market": [
+        {
+          "asset_id": "A001",
+          "open": "11.78",
+          "close": "11.68",
+          "opening_volume": 242542,
+          "limit_up": "12.96",
+          "limit_down": "10.60"
+        },
+        {
+          "asset_id": "A002",
+          "open": "17.93",
+          "close": "17.91",
+          "opening_volume": 255543,
+          "limit_up": "19.69",
+          "limit_down": "16.11"
+        },
+        {
+          "asset_id": "A003",
+          "open": "25.13",
+          "close": "25.47",
+          "opening_volume": 268544,
+          "limit_up": "27.59",
+          "limit_down": "22.57"
+        },
+        {
+          "asset_id": "A004",
+          "open": "9.35",
+          "close": "9.36",
+          "opening_volume": 101545,
+          "limit_up": "10.27",
+          "limit_down": "8.41"
+        },
+        {
+          "asset_id": "A005",
+          "open": "35.40",
+          "close": "34.80",
+          "opening_volume": 114546,
+          "limit_up": "39.00",
+          "limit_down": "31.91"
+        },
+        {
+          "asset_id": "A006",
+          "open": "16.01",
+          "close": "16.01",
+          "opening_volume": 127547,
+          "limit_up": "17.64",
+          "limit_down": "14.44"
+        },
+        {
+          "asset_id": "A007",
+          "open": "22.02",
+          "close": "22.34",
+          "opening_volume": 140548,
+          "limit_up": "24.24",
+          "limit_down": "19.84",
+          "in_universe": false
+        },
+        {
+          "asset_id": "A008",
+          "open": "43.11",
+          "close": "43.17",
+          "opening_volume": 153549,
+          "limit_up": "47.37",
+          "limit_down": "38.75"
+        }
+      ],
+      "factors": [
+        {
+          "asset_id": "A001",
+          "available_at": "2026-11-26T15:45:00+08:00",
+          "values": {
+            "f001": -0.010097,
+            "f002": -0.00821,
+            "f003": 0.00821
+          }
+        },
+        {
+          "asset_id": "A002",
+          "available_at": "2026-11-26T15:45:00+08:00",
+          "values": {
+            "f001": -0.004758,
+            "f002": -0.000843,
+            "f003": 0.000843
+          }
+        },
+        {
+          "asset_id": "A003",
+          "available_at": "2026-11-26T15:45:00+08:00",
+          "values": {
+            "f001": 0.019654,
+            "f002": -0.013546,
+            "f003": -0.013546
+          }
+        },
+        {
+          "asset_id": "A004",
+          "available_at": "2026-11-26T15:45:00+08:00",
+          "values": {
+            "f001": 0.006163,
+            "f002": -0.000833,
+            "f003": -0.000833
+          }
+        },
+        {
+          "asset_id": "A005",
+          "available_at": "2026-11-26T15:45:00+08:00",
+          "values": {
+            "f001": -0.025352,
+            "f002": -0.016851,
+            "f003": 0.016851
+          }
+        },
+        {
+          "asset_id": "A006",
+          "available_at": "2026-11-26T15:45:00+08:00",
+          "values": {
+            "f001": -0.005584,
+            "f002": -0.000211,
+            "f003": 0.000211
+          }
+        },
+        {
+          "asset_id": "A007",
+          "available_at": "2026-11-26T15:45:00+08:00",
+          "values": {
+            "f001": 0.022498,
+            "f002": -0.014744,
+            "f003": -0.014744
+          }
+        },
+        {
+          "asset_id": "A008",
+          "available_at": "2026-11-26T15:45:00+08:00",
+          "values": {
+            "f001": 0.006861,
+            "f002": -0.001397,
+            "f003": -0.001397
+          }
+        }
+      ]
+    },
+    {
+      "trading_date": "2026-11-27",
+      "decision_at": "2026-11-27T16:00:00+08:00",
+      "market": [
+        {
+          "asset_id": "A001",
+          "open": "11.70",
+          "close": "11.59",
+          "opening_volume": 250461,
+          "limit_up": "12.85",
+          "limit_down": "10.51"
+        },
+        {
+          "asset_id": "A002",
+          "open": "17.94",
+          "close": "18.06",
+          "opening_volume": 263462,
+          "limit_up": "19.70",
+          "limit_down": "16.12"
+        },
+        {
+          "asset_id": "A003",
+          "open": "25.48",
+          "close": "25.78",
+          "opening_volume": 276463,
+          "limit_up": "28.02",
+          "limit_down": "22.92"
+        },
+        {
+          "asset_id": "A004",
+          "open": "9.35",
+          "close": "9.28",
+          "opening_volume": 109464,
+          "limit_up": "10.30",
+          "limit_down": "8.42"
+        },
+        {
+          "asset_id": "A005",
+          "open": "34.73",
+          "close": "34.24",
+          "opening_volume": 122465,
+          "limit_up": "38.28",
+          "limit_down": "31.32"
+        },
+        {
+          "asset_id": "A006",
+          "open": "16.00",
+          "close": "16.13",
+          "opening_volume": 135466,
+          "limit_up": "17.61",
+          "limit_down": "14.41"
+        },
+        {
+          "asset_id": "A007",
+          "open": "22.36",
+          "close": "22.61",
+          "opening_volume": 148467,
+          "limit_up": "24.57",
+          "limit_down": "20.11",
+          "in_universe": false
+        },
+        {
+          "asset_id": "A008",
+          "open": "43.26",
+          "close": "43.05",
+          "opening_volume": 161468,
+          "limit_up": "47.49",
+          "limit_down": "38.85"
+        }
+      ],
+      "factors": [
+        {
+          "asset_id": "A001",
+          "available_at": "2026-11-27T15:45:00+08:00",
+          "values": {
+            "f001": -0.014012,
+            "f002": -0.009086,
+            "f003": 0.009086
+          }
+        },
+        {
+          "asset_id": "A002",
+          "available_at": "2026-11-27T15:45:00+08:00",
+          "values": {
+            "f001": 0.005986,
+            "f002": -0.006492,
+            "f003": -0.006492
+          }
+        },
+        {
+          "asset_id": "A003",
+          "available_at": "2026-11-27T15:45:00+08:00",
+          "values": {
+            "f001": 0.019938,
+            "f002": -0.01181,
+            "f003": -0.01181
+          }
+        },
+        {
+          "asset_id": "A004",
+          "available_at": "2026-11-27T15:45:00+08:00",
+          "values": {
+            "f001": -0.007196,
+            "f002": -0.007696,
+            "f003": 0.007696
+          }
+        },
+        {
+          "asset_id": "A005",
+          "available_at": "2026-11-27T15:45:00+08:00",
+          "values": {
+            "f001": -0.02408,
+            "f002": -0.013969,
+            "f003": 0.013969
+          }
+        },
+        {
+          "asset_id": "A006",
+          "available_at": "2026-11-27T15:45:00+08:00",
+          "values": {
+            "f001": 0.007953,
+            "f002": -0.00808,
+            "f003": -0.00808
+          }
+        },
+        {
+          "asset_id": "A007",
+          "available_at": "2026-11-27T15:45:00+08:00",
+          "values": {
+            "f001": 0.02017,
+            "f002": -0.011323,
+            "f003": -0.011323
+          }
+        },
+        {
+          "asset_id": "A008",
+          "available_at": "2026-11-27T15:45:00+08:00",
+          "values": {
+            "f001": -0.003953,
+            "f002": -0.004791,
+            "f003": 0.004791
+          }
+        }
+      ]
+    }
+  ]
+}

@@ -4,6 +4,210 @@
  */
 
 export interface paths {
+    "/api/v1/competition": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Competition */
+        get: operations["getCompetition"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/competition/mode": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Set Mode */
+        put: operations["setEvaluationMode"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/demo/player-access": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Create Player Access */
+        post: operations["createPlayerAccess"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/competition/demo": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Seed Competition */
+        post: operations["seedCompetition"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/teams": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Create Team */
+        post: operations["createTeam"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/teams/{team_id}/final-selection": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Select Final */
+        put: operations["selectFinal"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/competition/batches": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Start Test Batch */
+        post: operations["startTestBatch"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/competition/evaluate": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Evaluate Competition */
+        post: operations["evaluateCompetition"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/competition/schedule": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Set Schedule */
+        put: operations["setCompetitionSchedule"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/competition/finalize": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Enter Final Stage */
+        post: operations["enterFinalStage"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/competition/batches/{batch_id}/publish": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Publish Batch */
+        post: operations["publishBatch"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/competition/reopen": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Reopen Competition */
+        post: operations["reopenCompetition"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/catalog": {
         parameters: {
             query?: never;
@@ -90,10 +294,75 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/runs/{run_id}/replay": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Replay Market */
+        get: operations["getReplay"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/runs/{run_id}/trace": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Trace */
+        get: operations["downloadTrace"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        /** AccountPoint */
+        AccountPoint: {
+            /**
+             * Trading Date
+             * Format: date
+             */
+            trading_date: string;
+            /** Cash */
+            cash: string;
+            /** Market Value */
+            market_value: string;
+            /** Equity */
+            equity: string;
+            /** Positions */
+            positions: components["schemas"]["ValuedPosition"][];
+        };
+        /** AllowedActions */
+        AllowedActions: {
+            /** Submit */
+            submit: boolean;
+            /** Debug */
+            debug: boolean;
+            /** Final Test */
+            final_test: boolean;
+            /** Publish */
+            publish: boolean;
+            /** Manage Schedule */
+            manage_schedule: boolean;
+            /** Leaderboard */
+            leaderboard: boolean;
+        };
         /** BaselineSource */
         BaselineSource: {
             /**
@@ -103,6 +372,86 @@ export interface components {
             kind: "baseline";
             /** Baseline Id */
             baseline_id: string;
+            parameters?: components["schemas"]["StrategyParameters"];
+        };
+        /** Batch */
+        Batch: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Name */
+            name: string;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Published At */
+            published_at: string | null;
+            /**
+             * Dataset Id
+             * @default competition-test-v1
+             */
+            dataset_id: string;
+            /**
+             * Rules Version
+             * @default daily-demo-v1
+             */
+            rules_version: string;
+            /** Status */
+            status: string;
+            /** Total */
+            total: number;
+            /** Completed */
+            completed: number;
+            /** Failed */
+            failed: number;
+            /** Entries */
+            entries: components["schemas"]["BatchEntry"][];
+            /**
+             * Round Number
+             * @default 1
+             */
+            round_number: number;
+            /**
+             * Excluded Teams
+             * @default []
+             */
+            excluded_teams: string[];
+        };
+        /** BatchEntry */
+        BatchEntry: {
+            /**
+             * Team Id
+             * Format: uuid
+             */
+            team_id: string;
+            /** Team Name */
+            team_name: string;
+            submission: components["schemas"]["Submission"] | null;
+            /** Strategy Name */
+            strategy_name: string;
+            run: components["schemas"]["Run"];
+            /** Rank */
+            rank?: number | null;
+            metrics?: components["schemas"]["Metrics"] | null;
+            /**
+             * Equity
+             * @default []
+             */
+            equity: components["schemas"]["EquityPoint"][];
+            /**
+             * Trade Count
+             * @default 0
+             */
+            trade_count: number;
+            /**
+             * Rejection Count
+             * @default 0
+             */
+            rejection_count: number;
         };
         /** Catalog */
         Catalog: {
@@ -124,6 +473,66 @@ export interface components {
             /** Name */
             name: string;
         };
+        /** Competition */
+        Competition: {
+            /**
+             * Name
+             * @default AgentQuant 量化策略挑战赛
+             */
+            name: string;
+            /** Phase */
+            phase: string;
+            /**
+             * Stage
+             * @enum {string}
+             */
+            stage: "SCHEDULED" | "DEBUG" | "FINAL" | "CLOSED";
+            /**
+             * Mode Control
+             * @enum {string}
+             */
+            mode_control: "schedule" | "manual";
+            /** Team Count */
+            team_count: number;
+            /**
+             * Server Time
+             * Format: date-time
+             */
+            server_time: string;
+            schedule: components["schemas"]["Schedule"];
+            /** Round Number */
+            round_number: number;
+            viewer: components["schemas"]["Viewer"];
+            allowed_actions: components["schemas"]["AllowedActions"];
+            /**
+             * Data Notice
+             * @default 演示使用合成行情与匿名因子，排行榜由评测器实际运行生成。
+             */
+            data_notice: string;
+            /**
+             * Validation Dataset Id
+             * @default competition-validation-v1
+             */
+            validation_dataset_id: string;
+            /**
+             * Training Dataset Id
+             * @default competition-training-v1
+             */
+            training_dataset_id: string;
+            /**
+             * Test Dataset Id
+             * @default competition-test-v1
+             */
+            test_dataset_id: string;
+            /** Teams */
+            teams: components["schemas"]["Team"][];
+            /** Submissions */
+            submissions: components["schemas"]["Submission"][];
+            /** Batches */
+            batches: components["schemas"]["Batch"][];
+            /** Validation Runs */
+            validation_runs: components["schemas"]["Run"][];
+        };
         /** CreateRun */
         CreateRun: {
             /**
@@ -139,6 +548,21 @@ export interface components {
             /** Name */
             name: string;
             source: components["schemas"]["BaselineSource"];
+            /** Team Id */
+            team_id?: string | null;
+        };
+        /** DecisionRecord */
+        DecisionRecord: {
+            /**
+             * Trading Date
+             * Format: date
+             */
+            trading_date: string;
+            /** Decision */
+            decision: components["schemas"]["Keep"] | components["schemas"]["Target"];
+            /** Orders */
+            orders: components["schemas"]["PlannedOrder"][];
+            snapshot?: components["schemas"]["Snapshot"] | null;
         };
         /** EquityPoint */
         EquityPoint: {
@@ -150,6 +574,49 @@ export interface components {
             /** Equity */
             equity: string;
         };
+        /** EvaluateRequest */
+        EvaluateRequest: {
+            /** Submission Id */
+            submission_id?: string | null;
+        };
+        /** EvaluateResponse */
+        EvaluateResponse: {
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "debug" | "final";
+            run?: components["schemas"]["Run"] | null;
+            /** Batch Id */
+            batch_id?: string | null;
+        };
+        /** EvaluationMetadata */
+        EvaluationMetadata: {
+            /**
+             * Engine Version
+             * @default daily-v1
+             * @constant
+             */
+            engine_version: "daily-v1";
+            /** Dataset Id */
+            dataset_id: string;
+            /** Dataset Sha256 */
+            dataset_sha256: string;
+            /** Rules Version */
+            rules_version: string;
+            /** Rules Sha256 */
+            rules_sha256: string;
+            /** Seed */
+            seed: number;
+            /** Execution Model */
+            execution_model: string;
+            /** Parameters */
+            parameters: {
+                [key: string]: string | number | null;
+            };
+            /** Assumptions */
+            assumptions: string[];
+        };
         /** EvaluationResult */
         EvaluationResult: {
             metrics: components["schemas"]["Metrics"];
@@ -157,11 +624,44 @@ export interface components {
             equity: components["schemas"]["EquityPoint"][];
             /** Trades */
             trades: components["schemas"]["Trade"][];
+            /**
+             * Rejections
+             * @default []
+             */
+            rejections: components["schemas"]["Rejection"][];
+            /**
+             * Accounts
+             * @default []
+             */
+            accounts: components["schemas"]["AccountPoint"][];
+            /**
+             * Decisions
+             * @default []
+             */
+            decisions: components["schemas"]["DecisionRecord"][];
+            metadata?: components["schemas"]["EvaluationMetadata"] | null;
+        };
+        /** FactorRow */
+        FactorRow: {
+            /** Asset Id */
+            asset_id: string;
+            /** Values */
+            values: {
+                [key: string]: number | null;
+            };
         };
         /** HTTPValidationError */
         HTTPValidationError: {
             /** Detail */
             detail?: components["schemas"]["ValidationError"][];
+        };
+        /** Keep */
+        Keep: {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            action: "KEEP";
         };
         /** Metrics */
         Metrics: {
@@ -175,6 +675,104 @@ export interface components {
             max_drawdown: string;
             /** Total Fees */
             total_fees: string;
+        };
+        /** ModeSelection */
+        ModeSelection: {
+            /**
+             * Mode
+             * @enum {string}
+             */
+            mode: "debug" | "final";
+        };
+        /** PlannedOrder */
+        PlannedOrder: {
+            /** Asset Id */
+            asset_id: string;
+            /**
+             * Side
+             * @enum {string}
+             */
+            side: "BUY" | "SELL";
+            /** Shares */
+            shares: number;
+        };
+        /** PlayerAccess */
+        PlayerAccess: {
+            /** Token */
+            token: string;
+            team: components["schemas"]["Team"];
+        };
+        /** PlayerAccessRequest */
+        PlayerAccessRequest: {
+            /**
+             * Team Id
+             * Format: uuid
+             */
+            team_id: string;
+        };
+        /** Position */
+        Position: {
+            /** Asset Id */
+            asset_id: string;
+            /** Shares */
+            shares: number;
+            /** Sellable Shares */
+            sellable_shares: number;
+        };
+        /** Rejection */
+        Rejection: {
+            /**
+             * Trading Date
+             * Format: date
+             */
+            trading_date: string;
+            /** Asset Id */
+            asset_id: string;
+            /**
+             * Side
+             * @enum {string}
+             */
+            side: "BUY" | "SELL";
+            /** Requested Shares */
+            requested_shares: number;
+            /** Filled Shares */
+            filled_shares: number;
+            /** Reason */
+            reason: string;
+        };
+        /** ReplayDay */
+        ReplayDay: {
+            /**
+             * Trading Date
+             * Format: date
+             */
+            trading_date: string;
+            /** Quotes */
+            quotes: components["schemas"]["ReplayQuote"][];
+        };
+        /** ReplayMarket */
+        ReplayMarket: {
+            /** Dataset Id */
+            dataset_id: string;
+            /**
+             * Price Mode
+             * @default open-close
+             * @constant
+             */
+            price_mode: "open-close";
+            /** Days */
+            days: components["schemas"]["ReplayDay"][];
+        };
+        /** ReplayQuote */
+        ReplayQuote: {
+            /** Asset Id */
+            asset_id: string;
+            /** Open */
+            open: string | null;
+            /** Close */
+            close: string | null;
+            /** Suspended */
+            suspended: boolean;
         };
         /** Run */
         Run: {
@@ -203,6 +801,14 @@ export interface components {
              */
             created_at: string;
             error?: components["schemas"]["RunError"] | null;
+            /**
+             * Kind
+             * @default validation
+             * @enum {string}
+             */
+            kind: "validation" | "test";
+            /** Batch Id */
+            batch_id?: string | null;
         };
         /** RunError */
         RunError: {
@@ -211,11 +817,89 @@ export interface components {
             /** Message */
             message: string;
         };
+        /** Schedule */
+        Schedule: {
+            /**
+             * Debug Start
+             * Format: date-time
+             */
+            debug_start: string;
+            /**
+             * Debug End
+             * Format: date-time
+             */
+            debug_end: string;
+            /**
+             * Final End
+             * Format: date-time
+             */
+            final_end: string;
+        };
+        /** Selection */
+        Selection: {
+            /**
+             * Submission Id
+             * Format: uuid
+             */
+            submission_id: string;
+        };
+        /** Snapshot */
+        Snapshot: {
+            /**
+             * Trading Date
+             * Format: date
+             */
+            trading_date: string;
+            /**
+             * Decision At
+             * Format: date-time
+             */
+            decision_at: string;
+            /** Factors */
+            factors: components["schemas"]["FactorRow"][];
+            /** Eligible Assets */
+            eligible_assets: string[];
+            /** Cash */
+            cash: string;
+            /** Positions */
+            positions: components["schemas"]["Position"][];
+        };
+        /** StrategyParameters */
+        StrategyParameters: {
+            /**
+             * Factor
+             * @default f001
+             * @enum {string}
+             */
+            factor: "f001" | "f002" | "f003";
+            /**
+             * Top K
+             * @default 1
+             */
+            top_k: number;
+            /**
+             * Exposure Bps
+             * @default 5000
+             */
+            exposure_bps: number;
+            /**
+             * Rebalance Days
+             * @default 1
+             */
+            rebalance_days: number;
+            /**
+             * Ascending
+             * @default false
+             */
+            ascending: boolean;
+        };
         /** Submission */
         Submission: {
             /** Name */
             name: string;
             source: components["schemas"]["BaselineSource"];
+            /** Team Id */
+            team_id?: string | null;
             /**
              * Id
              * Format: uuid
@@ -226,6 +910,38 @@ export interface components {
              * Format: date-time
              */
             created_at: string;
+        };
+        /** Target */
+        Target: {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            action: "TARGET";
+            /** Weights */
+            weights: components["schemas"]["Weight"][];
+        };
+        /** Team */
+        Team: {
+            /** Name */
+            name: string;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Selected Submission Id */
+            selected_submission_id?: string | null;
+        };
+        /** TeamCreate */
+        TeamCreate: {
+            /** Name */
+            name: string;
         };
         /** Trade */
         Trade: {
@@ -247,6 +963,14 @@ export interface components {
             price: string;
             /** Fee */
             fee: string;
+            /** Reference Price */
+            reference_price?: string | null;
+            /** Commission */
+            commission?: string | null;
+            /** Tax */
+            tax?: string | null;
+            /** Transfer Fee */
+            transfer_fee?: string | null;
         };
         /** ValidationError */
         ValidationError: {
@@ -261,6 +985,37 @@ export interface components {
             /** Context */
             ctx?: Record<string, never>;
         };
+        /** ValuedPosition */
+        ValuedPosition: {
+            /** Asset Id */
+            asset_id: string;
+            /** Shares */
+            shares: number;
+            /** Sellable Shares */
+            sellable_shares: number;
+            /** Mark */
+            mark: string;
+            /** Market Value */
+            market_value: string;
+        };
+        /** Viewer */
+        Viewer: {
+            /**
+             * Role
+             * @default player
+             * @enum {string}
+             */
+            role: "player" | "organizer";
+            /** Team Id */
+            team_id?: string | null;
+        };
+        /** Weight */
+        Weight: {
+            /** Asset Id */
+            asset_id: string;
+            /** Weight Bps */
+            weight_bps: number;
+        };
     };
     responses: never;
     parameters: never;
@@ -270,6 +1025,432 @@ export interface components {
 }
 export type $defs = Record<string, never>;
 export interface operations {
+    getCompetition: {
+        parameters: {
+            query?: never;
+            header?: {
+                "X-Demo-Role"?: "player" | "organizer";
+                "X-Demo-Team"?: string | null;
+                "X-Demo-Access"?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Competition"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    setEvaluationMode: {
+        parameters: {
+            query?: never;
+            header?: {
+                "X-Demo-Role"?: "player" | "organizer";
+                "X-Demo-Team"?: string | null;
+                "X-Demo-Access"?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ModeSelection"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Competition"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    createPlayerAccess: {
+        parameters: {
+            query?: never;
+            header?: {
+                "X-Demo-Role"?: "player" | "organizer";
+                "X-Demo-Team"?: string | null;
+                "X-Demo-Access"?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PlayerAccessRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PlayerAccess"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    seedCompetition: {
+        parameters: {
+            query?: never;
+            header?: {
+                "X-Demo-Role"?: "player" | "organizer";
+                "X-Demo-Team"?: string | null;
+                "X-Demo-Access"?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Competition"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    createTeam: {
+        parameters: {
+            query?: never;
+            header?: {
+                "X-Demo-Role"?: "player" | "organizer";
+                "X-Demo-Team"?: string | null;
+                "X-Demo-Access"?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TeamCreate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Team"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    selectFinal: {
+        parameters: {
+            query?: never;
+            header?: {
+                "X-Demo-Role"?: "player" | "organizer";
+                "X-Demo-Team"?: string | null;
+                "X-Demo-Access"?: string | null;
+            };
+            path: {
+                team_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Selection"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Competition"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    startTestBatch: {
+        parameters: {
+            query?: never;
+            header: {
+                "Idempotency-Key": string;
+                "X-Demo-Role"?: "player" | "organizer";
+                "X-Demo-Team"?: string | null;
+                "X-Demo-Access"?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Competition"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    evaluateCompetition: {
+        parameters: {
+            query?: never;
+            header: {
+                "Idempotency-Key": string;
+                "X-Demo-Role"?: "player" | "organizer";
+                "X-Demo-Team"?: string | null;
+                "X-Demo-Access"?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["EvaluateRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EvaluateResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    setCompetitionSchedule: {
+        parameters: {
+            query?: never;
+            header?: {
+                "X-Demo-Role"?: "player" | "organizer";
+                "X-Demo-Team"?: string | null;
+                "X-Demo-Access"?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Schedule"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Competition"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    enterFinalStage: {
+        parameters: {
+            query?: never;
+            header?: {
+                "X-Demo-Role"?: "player" | "organizer";
+                "X-Demo-Team"?: string | null;
+                "X-Demo-Access"?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Competition"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    publishBatch: {
+        parameters: {
+            query?: never;
+            header?: {
+                "X-Demo-Role"?: "player" | "organizer";
+                "X-Demo-Team"?: string | null;
+                "X-Demo-Access"?: string | null;
+            };
+            path: {
+                batch_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Competition"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    reopenCompetition: {
+        parameters: {
+            query?: never;
+            header?: {
+                "X-Demo-Role"?: "player" | "organizer";
+                "X-Demo-Team"?: string | null;
+                "X-Demo-Access"?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Competition"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     getCatalog: {
         parameters: {
             query?: never;
@@ -293,7 +1474,11 @@ export interface operations {
     listSubmissions: {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                "X-Demo-Role"?: "player" | "organizer";
+                "X-Demo-Team"?: string | null;
+                "X-Demo-Access"?: string | null;
+            };
             path?: never;
             cookie?: never;
         };
@@ -308,12 +1493,25 @@ export interface operations {
                     "application/json": components["schemas"]["Submission"][];
                 };
             };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
         };
     };
     createSubmission: {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                "X-Demo-Role"?: "player" | "organizer";
+                "X-Demo-Team"?: string | null;
+                "X-Demo-Access"?: string | null;
+            };
             path?: never;
             cookie?: never;
         };
@@ -357,6 +1555,9 @@ export interface operations {
             query?: never;
             header: {
                 "Idempotency-Key": string;
+                "X-Demo-Role"?: "player" | "organizer";
+                "X-Demo-Team"?: string | null;
+                "X-Demo-Access"?: string | null;
             };
             path?: never;
             cookie?: never;
@@ -408,7 +1609,11 @@ export interface operations {
     getRun: {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                "X-Demo-Role"?: "player" | "organizer";
+                "X-Demo-Team"?: string | null;
+                "X-Demo-Access"?: string | null;
+            };
             path: {
                 run_id: string;
             };
@@ -448,7 +1653,11 @@ export interface operations {
     getResult: {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                "X-Demo-Role"?: "player" | "organizer";
+                "X-Demo-Team"?: string | null;
+                "X-Demo-Access"?: string | null;
+            };
             path: {
                 run_id: string;
             };
@@ -482,6 +1691,92 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["RunError"];
                 };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    getReplay: {
+        parameters: {
+            query?: never;
+            header?: {
+                "X-Demo-Role"?: "player" | "organizer";
+                "X-Demo-Team"?: string | null;
+                "X-Demo-Access"?: string | null;
+            };
+            path: {
+                run_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReplayMarket"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RunError"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RunError"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    downloadTrace: {
+        parameters: {
+            query?: never;
+            header?: {
+                "X-Demo-Role"?: "player" | "organizer";
+                "X-Demo-Team"?: string | null;
+                "X-Demo-Access"?: string | null;
+            };
+            path: {
+                run_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             /** @description Validation Error */
             422: {

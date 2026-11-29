@@ -6,6 +6,7 @@ from time import sleep
 
 from . import demo
 from .contracts import RunError
+from .evaluator import EvaluationError
 from .jobs import JobStore, local_database
 
 logger = logging.getLogger(__name__)
@@ -17,6 +18,9 @@ def run_once(jobs: JobStore) -> bool:
         return False
     try:
         outcome = demo.run(claim.spec)
+    except EvaluationError as error:
+        logger.exception("Evaluation rejected for run %s", claim.spec.run_id)
+        outcome = RunError(code=error.code, message=str(error))
     except Exception:
         logger.exception("Evaluation failed for run %s", claim.spec.run_id)
         outcome = RunError(code="EVALUATION_FAILED", message="示例评测失败，请查看 Worker 日志")
