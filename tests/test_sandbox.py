@@ -3,12 +3,15 @@ import json
 import os
 from datetime import UTC, datetime, timedelta
 from hashlib import sha256
+from pathlib import Path
 from zipfile import ZipFile
 
 import pytest
 from fastapi.testclient import TestClient
 
 from agentquant.api import create_app
+from agentquant.datasets import DatasetManifest, QualityReport, SourceBatch, demo_factor_package, register_dataset
+from agentquant.demo import load_dataset
 from agentquant.worker import run_once
 
 
@@ -21,7 +24,7 @@ def strategy_archive(source: str) -> bytes:
 
 
 @pytest.mark.skipif(not os.environ.get("AGENTQUANT_TEST_IMAGE"), reason="requires a locally built sandbox image")
-def test_archive_runs_in_sandbox_after_smoke_and_freeze(tmp_path, sign_in, monkeypatch) -> None:
+def test_archive_runs_in_sandbox_without_smoke_before_validation_and_freeze(tmp_path, sign_in, monkeypatch) -> None:
     monkeypatch.setenv("AGENTQUANT_SANDBOX_SETTINGS", json.dumps({"image": os.environ["AGENTQUANT_TEST_IMAGE"]}))
     now = datetime(2026, 1, 1, tzinfo=UTC)
     app = create_app(tmp_path / "jobs.sqlite3", allow_demo=False, clock=lambda: now)
@@ -74,22 +77,15 @@ def on_day(snapshot):
             "name": "Sandbox test", "source": {"kind": "archive", "upload_id": upload["id"]},
         }).raise_for_status().json()
         run_request = {"submission_id": submission["id"], "dataset_id": "synthetic-v1"}
-        assert owner.post("/api/v1/runs", json=run_request, headers={"Idempotency-Key": "validation"}).status_code == 409
         readiness = f"/api/v1/submissions/{submission['id']}/smoke-tests/latest"
         assert owner.get(readiness).raise_for_status().json() == {"configured": True, "passed": False, "latest": None}
-        smoke = owner.post(
-            f"/api/v1/submissions/{submission['id']}/smoke-tests", headers={"Idempotency-Key": "smoke"},
-        ).raise_for_status().json()
-        assert run_once(app.state.jobs)
-        status = owner.get(f"/api/v1/smoke-tests/{smoke['id']}").raise_for_status().json()
-        assert status["status"] == "SUCCEEDED", status
-        assert owner.get(readiness).raise_for_status().json() == {"configured": True, "passed": True, "latest": status}
         validation = owner.post(
             "/api/v1/runs", json=run_request, headers={"Idempotency-Key": "validation"},
         ).raise_for_status().json()
         assert run_once(app.state.jobs)
         result = owner.get(f"/api/v1/runs/{validation['id']}/result").raise_for_status().json()
         assert result["trades"] == []
+        assert owner.get(readiness).raise_for_status().json()["passed"] is False
         owner.put(f"{competition}/final-selection", json={
             "submission_id": submission["id"], "revision": 0,
         }).raise_for_status()
@@ -105,3 +101,54 @@ def on_day(snapshot):
         assert owner.get(f"/api/v1/admin/runs/{run_id}/trace").status_code == 403
         trace = organizer.get(f"/api/v1/admin/runs/{run_id}/trace").raise_for_status()
         assert json.loads(trace.text.splitlines()[0])["kind"] == "official"
+
+
+@pytest.mark.skipif(not os.environ.get("AGENTQUANT_TEST_IMAGE"), reason="requires a locally built sandbox image")
+def test_zip_can_validate_under_volume_rules_after_optional_sample_fails(tmp_path, monkeypatch, sign_in):
+    monkeypatch.setenv("AGENTQUANT_DATA_ROOT", str(tmp_path / "datasets"))
+    monkeypatch.setenv("AGENTQUANT_SANDBOX_SETTINGS", json.dumps({"image": os.environ["AGENTQUANT_TEST_IMAGE"]}))
+    original = load_dataset("synthetic-v1")
+    dataset_id = "volume-validation"
+    days = tuple(day.model_copy(update={"market": tuple(
+        row.model_copy(update={"opening_volume": 100_000}) for row in day.market
+    )}) for day in original.days)
+    dataset = original.model_copy(update={"id": dataset_id, "days": days, "factor_columns": frozenset({"f001"})})
+    snapshot = dataset.model_dump_json().encode()
+    public = demo_factor_package().model_copy(update={"id": dataset_id}).model_dump_json().encode()
+    quality = QualityReport(dataset_id=dataset_id, status="passed", checks={"fixture": True}).model_dump_json().encode()
+    register_dataset(DatasetManifest(
+        id=dataset_id, name="Volume fixture", partition="validation", source="fixture", availability_policy="fixture",
+        trading_dates=tuple(day.trading_date for day in days), column_dictionary=demo_factor_package().columns,
+        public_sha256=sha256(public).hexdigest(), evaluation_sha256=sha256(snapshot).hexdigest(),
+        quality_report_sha256=sha256(quality).hexdigest(), source_batches=(
+            SourceBatch(id="fixture", arrived_at=datetime(2026, 1, 9, tzinfo=UTC), sha256=sha256(snapshot).hexdigest()),
+        ),
+    ), public=public, evaluation=snapshot, quality_report=quality)
+    app = create_app(tmp_path / "jobs.sqlite3", allow_demo=False, clock=lambda: datetime(2026, 1, 9, tzinfo=UTC))
+    with TestClient(app) as owner, TestClient(app) as admin:
+        sign_in(owner, "owner")
+        sign_in(admin, "organizer", "organizer")
+        owner.post("/api/v1/teams", json={"name": "Volume team"}).raise_for_status()
+        admin.put("/api/v1/admin/competitions/track-2", json={
+            "validation_deadline": "2026-02-01T08:00:00Z", "official_ready_at": "2026-02-02T08:00:00Z",
+            "official_dataset_id": "synthetic-official-v1", "daily_validation_limit": 10, "quant_weight_bps": 7000,
+            "trading_rules": {"version": "volume-v1", "initial_cash": "100000", "fee_bps": 2, "lot_size": 100, "max_participation_bps": 1000},
+        }).raise_for_status()
+        content = (Path(__file__).resolve().parents[1] / "entrants/agentquant-strategy-v1.zip").read_bytes()
+        upload = owner.post("/api/v1/uploads", json={"size_bytes": len(content), "sha256": sha256(content).hexdigest()}).raise_for_status().json()
+        path = f"/api/v1/uploads/{upload['id']}"
+        owner.put(path + "/content", content=content, headers={"Content-Type": "application/zip"}).raise_for_status()
+        owner.post(path + "/complete", headers={"Idempotency-Key": "volume-upload"}).raise_for_status()
+        submission = owner.post("/api/v1/submissions", json={
+            "name": "Volume ZIP", "source": {"kind": "archive", "upload_id": upload["id"]},
+        }).raise_for_status().json()
+        smoke = owner.post(f"/api/v1/submissions/{submission['id']}/smoke-tests", headers={"Idempotency-Key": "optional-smoke"}).raise_for_status().json()
+        assert run_once(app.state.jobs)
+        assert owner.get(f"/api/v1/smoke-tests/{smoke['id']}").json()["error"]["code"] == "DATA_FAILED"
+        run = owner.post("/api/v1/runs", json={"submission_id": submission["id"], "dataset_id": dataset_id},
+                         headers={"Idempotency-Key": "volume-validation"}).raise_for_status().json()
+        assert run_once(app.state.jobs)
+        result = owner.get(f"/api/v1/runs/{run['id']}/result").raise_for_status().json()
+        assert result["trades"] and all(trade["shares"] <= 10_000 for trade in result["trades"])
+        assert owner.get(f"/api/v1/submissions/{submission['id']}/smoke-tests/latest").json()["passed"] is False
+        owner.put("/api/v1/competitions/track-2/final-selection", json={"submission_id": submission["id"], "revision": 0}).raise_for_status()

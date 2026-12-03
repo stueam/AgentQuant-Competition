@@ -137,7 +137,7 @@ export function UploadDialog({ onClose }: { onClose: (selected?: Submission) => 
             {save.isError && <Feedback error={save.error} />}
             {save.isError && <button type="button" className="text-link" onClick={() => onClose()}>{t("核对提交历史")}</button>}
             <button className="button primary" disabled={!competition.open || !name.trim() || save.isPending || save.isSuccess}>{t("保存 ZIP 版本")}</button>
-            {save.data && <p role="status">{t("已保存 v")}{save.data.version} · <button type="button" className="text-link" onClick={() => onClose(save.data)}>{t("前往沙箱试运行")}</button></p>}
+            {save.data && <p role="status">{t("已保存 v")}{save.data.version} · <button type="button" className="text-link" onClick={() => onClose(save.data)}>{t("前往策略验证")}</button></p>}
           </form>
         )}
       </section>

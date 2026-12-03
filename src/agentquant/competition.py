@@ -16,7 +16,7 @@ from .demo import load_dataset
 from .evaluator import MarketDataError
 from .demo_catalog import CATALOG, DATASET_ID, OFFICIAL_DATASET_ID, RULES_VERSION, dataset_bytes
 from .http import ApiError, Store
-from .jobs import JobStore, enqueue, passed_smoke, read_run
+from .jobs import ArchiveExecutionUnavailable, JobStore, enqueue, execution_archive, read_run
 from .scoring import DEMO_SCORING, ScoringRules
 from .sdk import Contract
 from .strategy_package import ArchiveRuntime, SandboxSettings
@@ -139,6 +139,12 @@ class CompetitionConfiguration(CompetitionSettings):
         ):
             raise ValueError("registered official datasets require the full trading calendar and last-day decision cutoff")
         return self
+
+
+class OfficialCalendarInput(Contract):
+    official_trading_dates: Annotated[tuple[date, ...], Field(min_length=2)]
+    official_last_decision_at: AwareDatetime
+    official_ready_at: AwareDatetime | None = None
 
 
 class CompetitionState(Contract):
@@ -347,6 +353,42 @@ def configure(competition_id: str, data: CompetitionConfiguration, current: Auth
         return competition_state(db, now)
 
 
+@router.put("/admin/competitions/{competition_id}/official-calendar", operation_id="completeOfficialCalendar")
+def complete_official_calendar(competition_id: str, data: OfficialCalendarInput, current: Authenticated,
+                              request: Request, jobs: Store) -> CompetitionState:
+    ensure_competition(competition_id)
+    organizer = require_role(current, "organizer")
+    with jobs.transaction() as db:
+        settings, _ = read_settings(db)
+        if settings is None or settings.official_dataset_id in {DATASET_ID, OFFICIAL_DATASET_ID}:
+            raise ApiError(409, "OFFICIAL_CONFIG_REQUIRED", "需要已有的正式赛事配置")
+        supplied = {
+            "official_trading_dates": data.official_trading_dates,
+            "official_last_decision_at": data.official_last_decision_at,
+        }
+        for name, value in supplied.items():
+            previous = getattr(settings, name)
+            if previous is not None and previous != value:
+                raise ApiError(409, "SETTINGS_LOCKED", "已生效的正式日历和决策时间不能修改")
+        ready = data.official_ready_at or settings.official_ready_at
+        if ready < settings.official_ready_at:
+            raise ApiError(409, "SETTINGS_LOCKED", "补录不能提前正式数据就绪时间")
+        values = {**settings.model_dump(), **supplied, "official_ready_at": ready}
+        try:
+            completed = CompetitionConfiguration.model_validate(values)
+        except ValidationError:
+            raise ApiError(422, "OFFICIAL_CALENDAR_INVALID", "请核对完整交易日历、末日收盘后决策时间和数据就绪时间") from None
+        if completed.model_dump() == settings.model_dump():
+            return competition_state(db, request.app.state.clock())
+        if (settings.official_trading_dates is not None and settings.official_last_decision_at is not None
+                or db.execute("SELECT 1 FROM official_batches LIMIT 1").fetchone()):
+            raise ApiError(409, "SETTINGS_LOCKED", "仅支持在首次正式批次前补齐旧配置的缺失字段")
+        db.execute("UPDATE competition_settings SET record = ? WHERE id = 1", (completed.model_dump_json(),))
+        now = request.app.state.clock()
+        audit(db, organizer.id, "complete_official_calendar", competition_id, now, data.model_dump_json())
+        return competition_state(db, now)
+
+
 @router.get("/competitions/{competition_id}/datasets", operation_id="listDatasets")
 def list_datasets(competition_id: str, current: Authenticated,
                   partition: Literal["training", "validation"] | None = None) -> tuple[CatalogEntry, ...]:
@@ -406,13 +448,10 @@ def get_selection(competition_id: str, current: Authenticated, jobs: Store) -> S
 def ready_archive(
     db: Connection, submission: Submission, team_id: str, sandbox: SandboxSettings | None,
 ) -> ArchiveRuntime:
-    if sandbox is not None and isinstance(submission.source, ArchiveSource) and submission.artifact_sha256:
-        archive = ArchiveRuntime(
-            upload_id=str(submission.source.upload_id), artifact_sha256=submission.artifact_sha256, sandbox=sandbox,
-        )
-        if passed_smoke(db, submission.id, team_id, archive, validation_policy(db)[0]):
-            return archive
-    raise ApiError(409, "STRATEGY_SMOKE_TEST_REQUIRED", "策略包尚未通过当前运行环境的沙箱试运行")
+    try:
+        return execution_archive(db, submission, team_id, sandbox)
+    except ArchiveExecutionUnavailable:
+        raise ApiError(409, "STRATEGY_EXECUTION_UNAVAILABLE", "请检查策略清单及已校验的 ZIP，并确认赛方已配置沙箱") from None
 
 
 @router.put("/competitions/{competition_id}/final-selection", operation_id="setFinalSelection")
@@ -476,7 +515,7 @@ def freeze(competition_id: str, current: Authenticated, request: Request, jobs: 
             archive = None
             if isinstance(submission.source, ArchiveSource):
                 if not row["archive_runtime"]:
-                    raise ApiError(409, "STRATEGY_SMOKE_TEST_REQUIRED", "最终提交缺少已验证的运行环境")
+                    raise ApiError(409, "STRATEGY_EXECUTION_UNAVAILABLE", "最终提交缺少已锁定的沙箱运行环境")
                 archive = ArchiveRuntime.model_validate_json(row["archive_runtime"])
             else:
                 baseline = submission.source.baseline_id

@@ -1,3 +1,4 @@
+import json
 from datetime import UTC, datetime, timedelta
 from hashlib import sha256
 
@@ -176,6 +177,64 @@ def test_registered_validation_and_official_runs(tmp_path, monkeypatch, sign_in)
         organizer.post(f"{admin}/leaderboards/{revised['id']}/publish").raise_for_status()
         assert owner.get(f"{contest}/leaderboard").json()["id"] == revised["id"]
         assert owner.get(f"{contest}/leaderboards/{original['id']}").json()["id"] == original["id"]
+
+
+def test_legacy_official_calendar_can_be_completed_after_freeze(tmp_path, monkeypatch, sign_in):
+    monkeypatch.setenv("AGENTQUANT_DATA_ROOT", str(tmp_path / "registry"))
+    official = register_fixture("legacy-official", "official")
+    fixture = load_dataset("synthetic-official-v1")
+    old = {
+        "validation_deadline": "2026-02-01T08:00:00Z", "official_ready_at": "2026-02-10T00:01:00+08:00",
+        "daily_validation_limit": 10, "quant_weight_bps": 7000, "official_dataset_id": official.id,
+        "official_first_date": official.trading_dates[0].isoformat(),
+        "official_last_date": official.trading_dates[-1].isoformat(),
+        "trading_rules": {"version": "legacy-trades", "initial_cash": "75000.00", "fee_bps": 3, "lot_size": 100},
+        "scoring_rules": DEMO_SCORING.model_copy(update={"version": "legacy-score"}).model_dump(mode="json"),
+        "report_deadline": "2026-03-01T08:00:00Z",
+    }
+    now = datetime(2026, 1, 1, tzinfo=UTC)
+    app = create_app(tmp_path / "legacy.sqlite3", allow_demo=False, clock=lambda: now)
+    config_path = "/api/v1/admin/competitions/track-2"
+    endpoint = config_path + "/official-calendar"
+    with TestClient(app) as admin, TestClient(app) as owner:
+        sign_in(admin, "admin", "organizer")
+        sign_in(owner, "owner")
+        owner.post("/api/v1/teams", json={"name": "Legacy team"}).raise_for_status()
+        with app.state.jobs.connect() as db:
+            db.execute("INSERT INTO competition_settings (id, record) VALUES (1, ?)", (json.dumps(old),))
+        submission = owner.post("/api/v1/submissions", json={
+            "name": "Cash", "source": {"kind": "baseline", "baseline_id": "cash"},
+        }).raise_for_status().json()
+        owner.put("/api/v1/competitions/track-2/final-selection", json={
+            "submission_id": submission["id"], "revision": 0,
+        }).raise_for_status()
+        now = datetime(2026, 2, 11, 8, tzinfo=UTC)
+        frozen = admin.post(config_path + "/freeze").raise_for_status().json()
+        assert admin.post("/api/v1/admin/official-runs").json()["code"] == "OFFICIAL_DATA_NOT_READY"
+        completed = {
+            "official_trading_dates": [day.isoformat() for day in official.trading_dates],
+            "official_last_decision_at": fixture.days[-1].decision_at.isoformat(),
+            "official_ready_at": now.isoformat(),
+        }
+        assert owner.put(endpoint, json=completed).status_code == 403
+        assert admin.put(endpoint, json={**completed, "official_trading_dates": completed["official_trading_dates"][1:]}).status_code == 422
+        assert admin.put(endpoint, json={**completed, "trading_rules": {}}).status_code == 422
+        assert admin.put(endpoint, json={**completed, "official_ready_at": "2026-02-10T00:00:00+08:00"}).status_code == 409
+        state = admin.put(endpoint, json=completed).raise_for_status().json()
+        for name, value in old.items():
+            if name not in ("official_ready_at", "trading_rules", "scoring_rules"):
+                assert state["settings"][name] == value
+        assert state["settings"]["trading_rules"]["version"] == "legacy-trades"
+        assert state["settings"]["scoring_rules"]["version"] == "legacy-score"
+        assert admin.post(config_path + "/freeze").json() == frozen
+        assert admin.put(endpoint, json=completed).status_code == 200
+        assert admin.put(endpoint, json={**completed, "official_ready_at": (now + timedelta(days=1)).isoformat()}).status_code == 409
+        batch = admin.post("/api/v1/admin/official-runs").raise_for_status().json()
+        assert batch["dataset_id"] == official.id and run_once(app.state.jobs)
+        assert admin.get(f"/api/v1/admin/runs/{batch['runs'][0]['run']['id']}/result").status_code == 200
+        assert admin.put(endpoint, json=completed).status_code == 200
+        with app.state.jobs.connect() as db:
+            assert db.execute("SELECT count(*) FROM audit_events WHERE action='complete_official_calendar'").fetchone()[0] == 1
 
 
 def test_backup_restores_registered_dataset_and_result(tmp_path, monkeypatch) -> None:

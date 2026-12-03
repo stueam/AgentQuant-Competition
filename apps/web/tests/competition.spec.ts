@@ -9,7 +9,8 @@ async function session(page: Page, role: string, phase: string) {
 
 test('最终选择冲突后重新核对，再按最新修订提交', async ({ page }) => {
   await session(page, 'participant', 'unconfigured')
-  const versions = [1, 2, 3].map(version => ({ id: 's' + version, name: '策略', version, created_at: now, source: { kind: 'baseline', baseline_id: 'cash' } }))
+  const versions = [1, 2, 3].map(version => ({ id: 's' + version, name: '策略', version, created_at: now,
+    source: version === 3 ? { kind: 'archive', upload_id: 'archive-3' } : { kind: 'baseline', baseline_id: 'cash' } }))
   await page.route('**/api/v1/submissions', r => r.fulfill({ json: versions }))
   let revision = 1
   await page.route('**/final-selection', async r => {

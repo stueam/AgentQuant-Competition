@@ -130,6 +130,8 @@ export const api = {
   invite: (role: Schema['RegistrationInvite']['role'], csrf: string) => json<Schema['IssuedInvite']>('/admin/invites', post({ role }, csrf)),
   configure: (body: CompetitionSettings, csrf: string) =>
     json<Competition>(`/admin${competitionPath}`, post(body, csrf, undefined, 'PUT')),
+  completeOfficialCalendar: (body: Schema['OfficialCalendarInput'], csrf: string) =>
+    json<Competition>(`/admin${competitionPath}/official-calendar`, post(body, csrf, undefined, 'PUT')),
   freeze: (csrf: string) => json<Schema['FreezeSummary']>(`/admin${competitionPath}/freeze`, post(undefined, csrf)),
   officialBatch: (id: string, signal?: AbortSignal) =>
     json<Schema['OfficialBatch']>(`/admin/official-runs/${encodeURIComponent(id)}`, { signal }),

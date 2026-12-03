@@ -5,7 +5,7 @@ import { Link, useOutletContext } from 'react-router-dom'
 import { api, ApiError } from '../api'
 import type { Submission } from '../api'
 import { formatTime } from '../format'
-import { runQuery, smokeQuery, submissionsQuery } from '../queries'
+import { runQuery, submissionsQuery } from '../queries'
 import type { ValidationAccess } from '../session'
 import { readLocal, validationStorageKey } from '../storage'
 import { Feedback, Loading } from '../ui'
@@ -31,7 +31,6 @@ export default function FinalSubmission() {
   const submissions = useQuery(submissionsQuery(scope))
   const [candidateId, setCandidate] = useState('')
   const candidate = submissions.data?.find(item => item.id === candidateId)
-  const smoke = useQuery(smokeQuery(scope, candidate?.source.kind === 'archive' ? candidate.id : undefined))
   const current = submissions.data?.find(item => item.id === selection.data?.submission_id)
   const phase = competition.state?.phase
   const cutoff = !!phase && phase !== 'validation' && phase !== 'unconfigured'
@@ -68,7 +67,6 @@ export default function FinalSubmission() {
     },
   })
   const canConfirm = competition.open && captain && csrf && candidate && candidate.id !== selection.data?.submission_id && selection.isSuccess && !selection.isFetching && !save.isPending
-    && (candidate.source.kind !== 'archive' || smoke.data?.passed)
   const changed = acknowledgedRevision !== undefined && acknowledgedRevision !== revision
 
   return (
@@ -98,8 +96,6 @@ export default function FinalSubmission() {
             {item.name} · {versionLabel(item)}{item.source.kind === 'archive' ? ' · ZIP' : ''}
           </option>)}
         </select>
-        {candidate?.source.kind === 'archive' && !smoke.data?.passed && <p className="muted">{t("ZIP 版本须通过当前运行环境的沙箱试运行。")}<Link className="text-link" to="/" state={{ selected: candidate, scope }}>{t("前往试运行")}</Link></p>}
-        {smoke.error && <Feedback error={smoke.error} retry={() => void smoke.refetch()} />}
         {candidate && <p className="muted">{success ? t("已验证 · 数据 {0} · 规则 {1}", success.dataset_id, success.rules_version) : t("成功验证记录暂不可核实。")}</p>}
         <button ref={opener} type="button" className="button primary" aria-disabled={!canConfirm}
           onClick={() => {

@@ -82,7 +82,7 @@ def test_upload_and_strategy_versioning(tmp_path, sign_in) -> None:
         assert next_version["version"] == 2
         assert owner.post("/api/v1/runs", json={
             "dataset_id": "synthetic-v1", "submission_id": saved["id"],
-        }, headers={"Idempotency-Key": "archive-run"}).json()["code"] == "STRATEGY_SMOKE_TEST_REQUIRED"
+        }, headers={"Idempotency-Key": "archive-run"}).json()["code"] == "STRATEGY_EXECUTION_UNAVAILABLE"
         assert owner.put("/api/v1/competitions/track-2/final-selection", json={
             "submission_id": saved["id"], "revision": 0,
-        }).json()["code"] == "STRATEGY_SMOKE_TEST_REQUIRED"
+        }).json()["code"] == "STRATEGY_EXECUTION_UNAVAILABLE"

@@ -10,7 +10,7 @@ import { CatalogSelect } from '../catalog-select'
 import { SmokeTest } from './smoke'
 import { UploadDialog } from './upload'
 import { rememberRun } from './run-history'
-import { validationDatasetsQuery, catalogQuery, isPending, runQuery, smokeQuery, submissionsQuery } from '../queries'
+import { validationDatasetsQuery, catalogQuery, isPending, runQuery, submissionsQuery } from '../queries'
 import { readLocal, validationStorageKey, writeLocal } from '../storage'
 import { Feedback, Loading } from '../ui'
 import { CompetitionStatus, useCompetition } from './competition-status'
@@ -131,12 +131,10 @@ export function Workspace() {
     onSettled: () => { starting.current = false },
   })
   const archive = selected?.source.kind === 'archive'
-  const qualification = useQuery(smokeQuery(scope, archive ? selected.id : undefined))
   const uncertain = start.error && start.variables?.item.id === selected?.id && start.variables?.context.dataset === dataset
     && (!(start.error instanceof ApiError) || start.error.status >= 500 || start.error.status === 408)
   const recoverable = selected && dataset && readLocal(validationStorageKey(scope, `request.${selected.id}.${dataset}`))
   const mayRun = selected && dataset && (competition.open || uncertain || recoverable) && !start.isPending
-    && (!archive || qualification.data?.passed || uncertain || recoverable)
   const quota = start.error instanceof ApiError && start.error.code === 'VALIDATION_LIMIT'
   const hasVersions = !!selected || !!submissions.data?.length || page > 0
   const uploadPending = !!csrf && !!readLocal(validationStorageKey(scope, 'zip-registration'))
@@ -159,7 +157,10 @@ export function Workspace() {
               {selected && <code>{versionLabel(selected)}</code>}
             </div>
           </div>
-          {archive && csrf && <SmokeTest key={selected.id} id={selected.id} scope={scope} csrf={csrf} open={competition.open} />}
+          {archive && csrf && <details><summary>{t("人工样例试运行（可选）")}</summary>
+            <p className="muted">{t("可直接在授权验证集上测试。人工样例试运行和验证共享每日额度。")}</p>
+            <SmokeTest key={selected.id} id={selected.id} scope={scope} csrf={csrf} open={competition.open} />
+          </details>}
           {(scope === 'demo' ? catalog : teamDatasets).isPending && <Loading>{t("正在读取数据目录…")}</Loading>}
           {scope === 'demo' && catalog.isError && <Feedback error={catalog.error} retry={() => void catalog.refetch()} />}
           {teamDatasets.error && <Feedback error={teamDatasets.error} retry={() => void teamDatasets.refetch()} />}

@@ -3,7 +3,7 @@ import { expect, test } from '@playwright/test'
 const identity = { id: 'user', username: 'lin', role: 'participant', team_id: 'team', captain: true, csrf_token: 'test-csrf' }
 const versions = Array.from({ length: 8 }, (_, i) => ({
   id: 'sub-' + i, name: '因子排序', created_at: '2026-10-10T12:00:00Z', version: 8 - i,
-  source: { kind: 'baseline', baseline_id: 'factor-rank' },
+  source: i === 1 ? { kind: 'archive', upload_id: 'zip-1' } : { kind: 'baseline', baseline_id: 'factor-rank' },
 }))
 const dataset = { name: '因子验证集', id: 'validation-v2' }
 const run = { id: 'run-1', status: 'SUCCEEDED', submission_id: 'sub-1', dataset_id: dataset.id, rules_version: 'rules-v2', created_at: versions[0].created_at }
@@ -26,6 +26,7 @@ test('选版、验证、分区重试与返回工作台', async ({ page }, info) 
       case '/competitions/track-2/datasets': body = [dataset]; break
       case '/competitions/track-2': body = { phase: 'unconfigured', settings: null, rules_version: 'rules-v2', server_time: versions[0].created_at }; break
       case '/submissions': body = versions.slice(Number(url.searchParams.get('offset')), Number(url.searchParams.get('offset')) + Number(url.searchParams.get('limit') ?? 100)); break
+      case '/submissions/sub-1/smoke-tests/latest': body = { configured: true, passed: false, latest: null }; break
       case '/runs':
         expect(route.request().postDataJSON()).toEqual({ submission_id: 'sub-1', dataset_id: dataset.id })
         expect(route.request().headers()['idempotency-key']).toBeTruthy()

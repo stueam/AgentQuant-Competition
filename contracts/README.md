@@ -45,11 +45,11 @@
 3. 带 `Idempotency-Key` 调用 `POST /api/v1/uploads/{id}/complete` 做结构检查。同队同键同上传可重试。ZIP 须在根目录提供 `strategy.py`，压缩大小最多 2 MiB，解压大小最多 16 MiB，最多 128 个条目。
 4. 在 `POST /api/v1/submissions` 中用 `source: {"kind":"archive","upload_id":"…"}` 创建不可覆盖的提交。响应包含队内版本号和服务端核验过的校验值。只有本队可以查询上传或下载已校验文件。
 
-配置沙箱后，参赛策略包应包含根目录的 `manifest.json`，例如 `{"sdk_version":"1","entrypoint":"strategy.py","model_files":[]}`。入口提供模块函数 `initialize(context)` 和 `on_day(snapshot)`。旧格式 ZIP 仍可查询和存档。缺少清单的包不能开始冒烟测试。
+配置沙箱后，参赛策略包应包含根目录的 `manifest.json`，例如 `{"sdk_version":"1","entrypoint":"strategy.py","model_files":[]}`。入口提供模块函数 `initialize(context)` 和 `on_day(snapshot)`。旧格式 ZIP 仍可查询和存档。缺少有效清单的包无法执行验证或被选择为最终版本。
 
 从仓库根目录运行 `docker build -f deploy/strategy.Dockerfile -t agentquant-strategy .`。读取本地镜像 ID，将其写入 API 环境变量 `AGENTQUANT_SANDBOX_SETTINGS` 的 JSON `image` 字段，例如 `{"image":"sha256:<镜像 ID>"}`。部署时由运维配置并验收资源限额、受信镜像和 Docker 服务。Worker 仅使用任务中锁定的本地镜像。API 无需访问 Docker 套接字。
 
-用 `POST /api/v1/submissions/{submission_id}/smoke-tests` 并带幂等键发起试运行，用 `GET /api/v1/smoke-tests/{run_id}` 查询。冒烟通过后，同一提交、策略摘要和沙箱配置才能发起验证或被选择为最终版本。冻结回执保留归档摘要、SDK 和运行设置。可使用 `AGENTQUANT_TEST_IMAGE` 为本地镜像 ID 的配置运行 Docker 集成测试。
+用 `POST /api/v1/submissions/{submission_id}/smoke-tests` 并带幂等键发起试运行，用 `GET /api/v1/smoke-tests/{run_id}` 查询。人工样例试运行为可选诊断。完成结构校验、含有效清单的 ZIP 可直接发起授权验证或被选择为最终版本，验证与正式执行均使用隔离沙箱。试运行结果不会阻止后续验证和最终选择。冻结回执保留归档摘要、SDK 和运行设置。可使用 `AGENTQUANT_TEST_IMAGE` 为本地镜像 ID 的配置运行 Docker 集成测试。
 
 ### 赛事日程和正式评测
 
@@ -93,7 +93,7 @@ npm --prefix apps/web run generate:api
 
 类型定义见 [contracts.py](../src/agentquant/contracts.py)、[sdk.py](../src/agentquant/sdk.py) 和 [evaluator.py](../src/agentquant/evaluator.py)。接口有变化时，提交模型、OpenAPI 快照、生成类型和受影响的测试。
 
-联调使用本地 SQLite 和人工数据。Worker 可运行服务端内置策略，以及配置沙箱后通过冒烟检查的队伍归档。验证任务支持从 `/runs/{run_id}/attempts` 查询尝试和进度，从 `/result/download` 下载结构化账本，从 `/order-shortfalls` 查询未成交原因。
+联调使用本地 SQLite 和人工数据。Worker 可运行服务端内置策略，以及配置沙箱后完成结构校验并包含有效清单的队伍归档。验证任务支持从 `/runs/{run_id}/attempts` 查询尝试和进度，从 `/result/download` 下载结构化账本，从 `/order-shortfalls` 查询未成交原因。
 
 ## 数据接入交接
 
@@ -113,6 +113,8 @@ uv run --locked python -m agentquant.datasets --manifest manifest.json --public 
 管理台选择「正式比赛」后，粘贴赛方批准的配置 JSON，核对界面显示的数据集与规则版本再确认保存。[正式配置示例](../examples/official-competition-settings.json)中的数据集、日期和参数仅用于说明格式。正式配置须锁定 `official_trading_dates`、首尾交易日、`official_last_decision_at`、报告截止、交易与评分规则。末日决策时点须在北京时间收盘后或收盘时，`official_ready_at` 须在该时点或之后。初始正式批次和更正批次都与完整交易日历核对，确认快照末日决策时点、来源批次到达时间及已登记的质量报告，再锁定数据摘要。
 
 ## 正式批次更正和发布证据
+
+升级前已经保存、缺少日历或决策时刻的正式配置，可由赛方在「赛事配置」补录，或调用 `PUT /api/v1/admin/competitions/track-2/official-calendar`。请求包含 `official_trading_dates`、`official_last_decision_at`，必要时提供延后的 `official_ready_at`。补录须在首次正式批次前完成，适用于已经封榜的旧赛事，冻结的代码、交易和评分规则保持锁定。补录校验通过后原子写入审计记录，重复相同请求可安全返回原结果。已完整配置的日历无法通过该入口变更。
 
 正式配置可指定版本化 `scoring_rules`、报告截止与补交截止。计分支持净收益的线性转换并限制在 0 至 100、按维度加权的报告分和按规则配置的同分排序。应使用组委会批准的规则。演示仍沿用 `demo-score-v1`。
 

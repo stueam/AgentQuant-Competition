@@ -1,7 +1,7 @@
 import { useLanguage } from '../i18n'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { ReportAttachments } from './reports'
-import { Configuration, RegistrationInvites } from './configuration'
+import { CompleteOfficialCalendar, Configuration, RegistrationInvites } from './configuration'
 import { useRef, useState } from 'react'
 import { Link, useNavigate, useOutletContext, useParams } from 'react-router-dom'
 import { api, ApiError } from '../api'
@@ -20,6 +20,9 @@ export function AdminCompetition() {
   const refresh = () => client.invalidateQueries({ queryKey: competitionQuery.queryKey })
   const freeze = useMutation({ mutationFn: () => api.freeze(csrf_token), onSettled: refresh })
   const phase = competition.state?.phase
+  const settings = competition.state?.settings
+  const missingCalendar = settings && settings.official_dataset_id !== 'synthetic-official-v1'
+    && (!settings.official_trading_dates || !settings.official_last_decision_at)
   return (
     <>
       <header className="page-heading workspace-heading"><h1>{t("赛事配置与冻结")}</h1><CompetitionStatus competition={competition} /></header>
@@ -31,6 +34,7 @@ export function AdminCompetition() {
           <div><dt>{t("最大执行尝试")}</dt><dd>{competition.state.settings.max_worker_attempts}</dd></div>
         </dl></>}
         {phase === 'unconfigured' && <Configuration csrf={csrf_token} refresh={refresh} />}
+        {missingCalendar && <CompleteOfficialCalendar csrf={csrf_token} refresh={refresh} />}
         {phase && phase !== 'validation' && phase !== 'unconfigured' && !competition.query.isError && (
           <button className="button primary" disabled={freeze.isPending} onClick={() => {
             const message = phase === 'awaiting_freeze' ? t("确认冻结各队最终选择？") : t("确认重新读取原冻结摘要？")

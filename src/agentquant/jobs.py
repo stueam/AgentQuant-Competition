@@ -188,26 +188,7 @@ class JobStore:
             archive = None
             baseline = None
             if isinstance(submission.source, ArchiveSource):
-                if sandbox is None or submission.artifact_sha256 is None:
-                    raise ArchiveExecutionUnavailable
-                archive = ArchiveRuntime(
-                    upload_id=str(submission.source.upload_id), artifact_sha256=submission.artifact_sha256,
-                    sandbox=sandbox,
-                )
-                if smoke:
-                    upload = db.execute(
-                        "SELECT content FROM uploads WHERE id = ? AND team_id = ? AND completed_at IS NOT NULL",
-                        (archive.upload_id, team_id),
-                    ).fetchone()
-                    try:
-                        if upload is None:
-                            raise ValueError("missing upload")
-                        with zipfile.ZipFile(io.BytesIO(upload["content"])) as package:
-                            read_manifest(package)
-                    except (ValueError, KeyError, zipfile.BadZipFile):
-                        raise ArchiveExecutionUnavailable from None
-                elif not passed_smoke(db, submission.id, team_id, archive, rules):
-                    raise ArchiveExecutionUnavailable
+                archive = execution_archive(db, submission, team_id, sandbox)
             elif smoke:
                 raise ArchiveExecutionUnavailable
             else:
@@ -358,6 +339,27 @@ class JobStore:
                 (attempt_status, now, None if result else payload, str(claim.spec.run_id), run["attempts"]),
             )
             return True
+
+
+def execution_archive(
+    db: sqlite3.Connection, submission: Submission, team_id: str, sandbox: SandboxSettings | None,
+) -> ArchiveRuntime:
+    if sandbox is None or not isinstance(submission.source, ArchiveSource) or submission.artifact_sha256 is None:
+        raise ArchiveExecutionUnavailable
+    upload = db.execute(
+        "SELECT content FROM uploads WHERE id = ? AND team_id = ? AND completed_at IS NOT NULL",
+        (str(submission.source.upload_id), team_id),
+    ).fetchone()
+    try:
+        if upload is None:
+            raise ValueError("missing upload")
+        with zipfile.ZipFile(io.BytesIO(upload["content"])) as package:
+            read_manifest(package)
+    except (ValueError, KeyError, zipfile.BadZipFile):
+        raise ArchiveExecutionUnavailable from None
+    return ArchiveRuntime(
+        upload_id=str(submission.source.upload_id), artifact_sha256=submission.artifact_sha256, sandbox=sandbox,
+    )
 
 
 def passed_smoke(

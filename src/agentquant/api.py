@@ -34,7 +34,7 @@ from .datasets import load_manifest
 from .demo_catalog import CATALOG, DATASET_ID, RULES_VERSION
 from .evaluator import MarketDataError
 from .http import ApiError, IdempotencyKey, Store, request_id
-from .jobs import ArchiveExecutionUnavailable, ArchiveUnavailable, IdempotencyConflict, JobStore, local_database, read_run
+from .jobs import ArchiveExecutionUnavailable, ArchiveUnavailable, IdempotencyConflict, JobStore, local_database, passed_smoke, read_run
 from .replay import replay_market, trace_lines
 from .strategy_package import configured_sandbox
 
@@ -168,10 +168,10 @@ def create_app(
                 (team, str(submission_id)),
             ).fetchone()
             try:
-                competition.ready_archive(db, submission, team, sandbox)
-                passed = True
+                archive = competition.ready_archive(db, submission, team, sandbox)
+                passed = passed_smoke(db, submission.id, team, archive, competition.validation_policy(db)[0])
             except ApiError as error:
-                if error.code != "STRATEGY_SMOKE_TEST_REQUIRED":
+                if error.code != "STRATEGY_EXECUTION_UNAVAILABLE":
                     raise
                 passed = False
         return SmokeStatus(configured=sandbox is not None, passed=passed, latest=read_run(row) if row else None)
@@ -200,7 +200,7 @@ def create_app(
         except IdempotencyConflict:
             raise ApiError(409, "IDEMPOTENCY_CONFLICT", "相同请求标识已用于不同的请求") from None
         except ArchiveExecutionUnavailable:
-            raise ApiError(409, "STRATEGY_SMOKE_TEST_REQUIRED", "策略包尚未通过沙箱试运行") from None
+            raise ApiError(409, "STRATEGY_EXECUTION_UNAVAILABLE", "请检查策略清单及已校验的 ZIP，并确认赛方已配置沙箱") from None
         if run is None:
             raise ApiError(404, "SUBMISSION_NOT_FOUND", "该提交不存在")
         return run

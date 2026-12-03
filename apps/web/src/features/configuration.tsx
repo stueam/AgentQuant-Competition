@@ -20,6 +20,34 @@ export function RegistrationInvites({ csrf }: { csrf: string }) {
   </details>
 }
 
+export function CompleteOfficialCalendar({ csrf, refresh }: { csrf: string; refresh: () => Promise<unknown> }) {
+  const { t } = useLanguage()
+  const [dates, setDates] = useState('')
+  const [cutoff, setCutoff] = useState('')
+  const [ready, setReady] = useState('')
+  const save = useMutation({
+    mutationFn: () => api.completeOfficialCalendar({
+      official_trading_dates: dates.trim().split(/[\s,，]+/),
+      official_last_decision_at: cutoff + ':00+08:00',
+      official_ready_at: ready ? ready + ':00+08:00' : undefined,
+    }, csrf),
+    onSuccess: refresh,
+  })
+  return <form className="submission-form" onSubmit={event => {
+    event.preventDefault()
+    if (!save.isPending && window.confirm(t('确认补齐旧赛事日历？原数据集、交易及评分规则保持锁定。'))) save.mutate()
+  }}>
+    <h2>{t('补齐旧赛事日历')}</h2>
+    <p className="muted">{t('首次正式批次前，补齐旧配置缺失的交易日历和末日决策时刻。日期须与赛方批准的完整日历一致。')}</p>
+    <label>{t('完整交易日历')}<textarea required rows={4} value={dates} onChange={event => setDates(event.target.value)} disabled={save.isPending} /></label>
+    <p className="muted">{t('每行一个 YYYY-MM-DD，也可用逗号分隔。')}</p>
+    <label>{t('末日决策截止（北京时间）')}<input type="datetime-local" required value={cutoff} onChange={event => setCutoff(event.target.value)} disabled={save.isPending} /></label>
+    <label>{t('补录数据就绪时间（北京时间，可选）')}<input type="datetime-local" value={ready} onChange={event => setReady(event.target.value)} disabled={save.isPending} /></label>
+    {save.error && <Feedback error={save.error} />}
+    <button className="button primary" disabled={!dates.trim() || !cutoff || save.isPending}>{t('确认补录')}</button>
+  </form>
+}
+
 const rehearsalDataset = 'synthetic-official-v1'
 
 function parseOfficialSettings(text: string): CompetitionSettings | undefined {
