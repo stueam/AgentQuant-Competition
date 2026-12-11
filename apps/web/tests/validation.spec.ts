@@ -28,7 +28,7 @@ test('选版、验证、分区重试与返回工作台', async ({ page }, info) 
       case '/submissions': body = versions.slice(Number(url.searchParams.get('offset')), Number(url.searchParams.get('offset')) + Number(url.searchParams.get('limit') ?? 100)); break
       case '/submissions/sub-1/smoke-tests/latest': body = { configured: true, passed: false, latest: null }; break
       case '/runs':
-        expect(route.request().postDataJSON()).toEqual({ submission_id: 'sub-1', dataset_id: dataset.id })
+        expect(route.request().postDataJSON()).toEqual({ submission_id: 'sub-1', dataset_id: dataset.id, test_window: 'quick' })
         expect(route.request().headers()['idempotency-key']).toBeTruthy()
         expect(route.request().headers()['x-csrf-token']).toBe(identity.csrf_token)
         starts++
@@ -75,6 +75,7 @@ test('选版、验证、分区重试与返回工作台', async ({ page }, info) 
   await page.getByRole('button', { name: '切换语言' }).click()
   await page.getByRole('menuitemradio', { name: 'English' }).click()
   await expect(page.getByRole('heading', { name: 'Trade replay' })).toBeVisible()
+  await page.getByRole('button', { name: 'Detailed replay', exact: true }).click()
   await expect(page.getByRole('img', { name: 'A001 open, close and trade markers' })).toBeVisible()
   await expect(page.getByRole('button', { name: 'Next trading day' })).toBeEnabled()
   await expect(page.getByTestId('replay-date')).toHaveText('2026-10-09')

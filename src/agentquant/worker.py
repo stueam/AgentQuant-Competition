@@ -49,7 +49,7 @@ def run_once(jobs: JobStore) -> bool:
         if spec.archive is None:
             outcome = demo.run(spec, on_progress=progress)
         else:
-            dataset = demo.load_dataset(spec.dataset_id, spec.dataset_sha256)
+            dataset = demo.dataset_for(spec)
             with open_strategy(jobs.archive_bytes(spec), spec.archive) as strategy:
                 outcome = evaluate(dataset, strategy, demo.rules_for(spec), spec.seed, on_progress=progress)
     except LeaseLost:

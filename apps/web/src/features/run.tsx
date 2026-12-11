@@ -68,7 +68,8 @@ function RunView({ scope, runId }: { scope: string; runId: string }) {
       </header>
       {run.isPending && <Loading>{t("正在读取验证任务…")}</Loading>}
       {run.isError && <Feedback error={run.error} retry={() => void run.refetch()} />}
-      {run.data?.status === 'SUCCEEDED' && <ResultDetails scope={scope} runId={runId} />}
+      {run.data?.test_window && <p className="muted">{t(run.data.test_window === 'quick' ? '2 个月快速测试' : '一年完整测试')}</p>}
+      {run.data?.status === 'SUCCEEDED' && <ResultDetails scope={scope} runId={runId} testWindow={run.data.test_window} />}
       {run.data && (
         <details className="run-panel" open={run.data.status !== 'SUCCEEDED' ? true : undefined}>
           <summary>{t("任务详情")}</summary>
@@ -97,7 +98,7 @@ function RunView({ scope, runId }: { scope: string; runId: string }) {
   )
 }
 
-function ResultDetails({ scope, runId }: { scope: string; runId: string }) {
+function ResultDetails({ scope, runId, testWindow }: { scope: string; runId: string; testWindow?: 'quick' | 'full' }) {
   const { t } = useLanguage()
   const auth = scope !== 'demo'
   const [page, setPage] = useState(0)
@@ -130,7 +131,7 @@ function ResultDetails({ scope, runId }: { scope: string; runId: string }) {
         )}
         <p id="drawdown-note" className="sr-only">{t("最大回撤以正值表示损失幅度。")}</p>
       </section>
-      <ResultReplay scope={scope} runId={runId} />
+      <ResultReplay scope={scope} runId={runId} testWindow={testWindow} />
       <section className="panel chart-panel" aria-labelledby="equity-title">
         <div className="panel-heading"><TrendingUp size={18} aria-hidden="true" /><h2 id="equity-title">{t("净值曲线")}</h2></div>
         {equity.isPending && <Loading>{t("正在读取净值…")}</Loading>}

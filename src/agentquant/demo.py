@@ -1,8 +1,9 @@
 """Composition for the synthetic fixture and built-in strategies."""
 
 import argparse
+from calendar import monthrange
 from collections.abc import Callable
-from datetime import date
+from datetime import date, timedelta
 from hashlib import sha256
 
 from pydantic import ValidationError
@@ -72,9 +73,32 @@ def rules_for(spec: RunSpec) -> Rules:
     return RULES
 
 
+def dataset_for(spec: RunSpec) -> Dataset:
+    """Apply a persisted validation window to the immutable source snapshot.
+
+    Both windows end on the snapshot's last session and start from cash. Smoke
+    and official tasks retain their exact organizer-defined data windows.
+    """
+    dataset = load_dataset(spec.dataset_id, spec.dataset_sha256)
+    if spec.kind != "validation" or spec.test_window is None:
+        return dataset
+    end = dataset.days[-1].trading_date
+    months = 2 if spec.test_window == "quick" else 12
+    month_index = end.year * 12 + end.month - 1 - months
+    year, zero_month = divmod(month_index, 12)
+    month = zero_month + 1
+    boundary = date(year, month, min(end.day, monthrange(year, month)[1]))
+    start = boundary + timedelta(days=1)
+    days = tuple(day for day in dataset.days if day.trading_date >= start)
+    if len(days) < 2:
+        raise MarketDataError("validation window needs at least two trading days")
+    events = tuple(event for event in dataset.corporate_actions if days[0].trading_date <= event.effective_date <= end)
+    return Dataset.model_validate({**dataset.model_dump(), "days": days, "corporate_actions": events})
+
+
 def run(spec: RunSpec, *, on_progress: Callable[[date], None] | None = None) -> EvaluationResult:
     return evaluate(
-        load_dataset(spec.dataset_id, spec.dataset_sha256), BASELINES[spec.baseline_id](), rules_for(spec), spec.seed,
+        dataset_for(spec), BASELINES[spec.baseline_id](), rules_for(spec), spec.seed,
         on_progress=on_progress,
     )
 

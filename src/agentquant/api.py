@@ -183,7 +183,7 @@ def create_app(
         key: IdempotencyKey,
     ) -> Run:
         dataset_sha256 = None
-        if data.dataset_id != DATASET_ID:
+        if data.dataset_id not in {entry.id for entry in CATALOG.datasets}:
             try:
                 manifest = load_manifest(data.dataset_id) if team else None
             except MarketDataError as error:
@@ -259,7 +259,7 @@ def create_app(
     @app.get(f"{prefix}/runs/{{run_id}}/replay", operation_id="getRunReplay", responses=result_errors)
     def run_replay(run_id: UUID, jobs: Store, team: accounts.ValidationTeam) -> ReplayMarket:
         run, result = successful_validation(run_id, jobs, team)
-        return replay_market(result, include_fixture=run.dataset_id == DATASET_ID)
+        return replay_market(result, include_fixture=run.dataset_id in {entry.id for entry in CATALOG.datasets}, dataset_id=run.dataset_id)
 
     @app.get(f"{prefix}/runs/{{run_id}}/trace", operation_id="downloadRunTrace", responses=result_errors,
              response_class=StreamingResponse)

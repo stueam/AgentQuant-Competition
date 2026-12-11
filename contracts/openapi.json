@@ -7559,6 +7559,15 @@
             "maxLength": 64,
             "minLength": 1,
             "title": "Dataset Id"
+          },
+          "test_window": {
+            "type": "string",
+            "enum": [
+              "quick",
+              "full"
+            ],
+            "title": "Test Window",
+            "default": "full"
           }
         },
         "additionalProperties": false,
@@ -9524,6 +9533,15 @@
             ],
             "title": "Kind",
             "default": "validation"
+          },
+          "test_window": {
+            "type": "string",
+            "enum": [
+              "quick",
+              "full"
+            ],
+            "title": "Test Window",
+            "default": "full"
           }
         },
         "additionalProperties": false,

@@ -1413,6 +1413,12 @@ export interface components {
             submission_id: string;
             /** Dataset Id */
             dataset_id: string;
+            /**
+             * Test Window
+             * @default full
+             * @enum {string}
+             */
+            test_window: "quick" | "full";
         };
         /** CreateSubmission */
         CreateSubmission: {
@@ -2241,6 +2247,12 @@ export interface components {
              * @enum {string}
              */
             kind: "validation" | "official" | "smoke";
+            /**
+             * Test Window
+             * @default full
+             * @enum {string}
+             */
+            test_window: "quick" | "full";
         };
         /** RunAttempt */
         RunAttempt: {

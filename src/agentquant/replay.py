@@ -11,7 +11,7 @@ from .demo import load_dataset
 from .demo_catalog import DATASET_ID
 
 
-def replay_market(result: EvaluationResult, *, include_fixture: bool = False) -> ReplayMarket:
+def replay_market(result: EvaluationResult, *, include_fixture: bool = False, dataset_id: str = DATASET_ID) -> ReplayMarket:
     if include_fixture:
         dates = {point.trading_date for point in result.equity}
         return ReplayMarket(full_quotes=True, days=tuple(
@@ -19,7 +19,7 @@ def replay_market(result: EvaluationResult, *, include_fixture: bool = False) ->
                 ReplayQuote(asset_id=row.asset_id, open=row.open, close=row.close, suspended=row.suspended)
                 for row in day.market
             ))
-            for day in load_dataset(DATASET_ID).days if day.trading_date in dates
+            for day in load_dataset(dataset_id).days if day.trading_date in dates
         ))
     # Private dataset replay exposes only prices already present in these results.
     books: dict[date, dict[str, ReplayQuote]] = defaultdict(dict)

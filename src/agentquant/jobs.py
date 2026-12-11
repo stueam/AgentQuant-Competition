@@ -201,6 +201,7 @@ class JobStore:
                 baseline_id=baseline, rules_version=rules.version if rules else rules_version,
                 archive=archive, kind="smoke" if smoke else "validation",
                 dataset_sha256=dataset_sha256, trading_rules=rules, max_attempts=max_attempts,
+                test_window=data.test_window,
             )
             return enqueue(db, spec, team_id, key, now)
 
@@ -379,7 +380,7 @@ def passed_smoke(
 
 def enqueue(db: sqlite3.Connection, spec: RunSpec, team_id: str, key: str, now: datetime) -> Run:
     now = now.astimezone(UTC)
-    data = CreateRun(submission_id=spec.submission_id, dataset_id=spec.dataset_id)
+    data = CreateRun(submission_id=spec.submission_id, dataset_id=spec.dataset_id, test_window=spec.test_window or "full")
     db.execute(
         """INSERT INTO runs (id, submission_id, idempotency_key, request, spec, status, created_at, team_id)
            VALUES (?, ?, ?, ?, ?, 'QUEUED', ?, ?)""",
@@ -388,7 +389,7 @@ def enqueue(db: sqlite3.Connection, spec: RunSpec, team_id: str, key: str, now: 
     )
     return Run(
         id=spec.run_id, submission_id=spec.submission_id, dataset_id=spec.dataset_id,
-        rules_version=spec.rules_version, status="QUEUED", created_at=now, kind=spec.kind,
+        rules_version=spec.rules_version, status="QUEUED", created_at=now, kind=spec.kind, test_window=spec.test_window or "full",
     )
 
 
@@ -397,7 +398,7 @@ def read_run(row: sqlite3.Row) -> Run:
     return Run(
         id=spec.run_id, submission_id=spec.submission_id, dataset_id=spec.dataset_id,
         rules_version=spec.rules_version, status=row["status"], created_at=row["created_at"], kind=spec.kind,
-        error=RunError.model_validate_json(row["error"]) if row["error"] else None,
+        error=RunError.model_validate_json(row["error"]) if row["error"] else None, test_window=spec.test_window or "full",
     )
 
 

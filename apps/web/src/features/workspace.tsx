@@ -22,6 +22,7 @@ export type WorkspaceState = {
   scope: string
   selected?: Submission
   dataset: string
+  testWindow?: 'quick' | 'full'
   page: number
   scroll: number
   control?: string
@@ -41,6 +42,7 @@ export function Workspace() {
   const competition = useCompetition(scope !== 'demo')
   const [selected, choose] = useState(restored?.selected ?? (incoming?.scope === scope ? incoming.selected : undefined))
   const [datasetChoice, setDataset] = useState(restored?.dataset ?? '')
+  const [testWindow, setTestWindow] = useState<'quick' | 'full'>(restored?.testWindow ?? 'quick')
   const [page, setPage] = useState(restored?.page ?? 0)
   const [editing, setEditing] = useState(false)
   const [uploading, setUploading] = useState(false)
@@ -50,7 +52,7 @@ export function Workspace() {
   const [baselineChoice, setBaseline] = useState('')
   const teamDatasets = useQuery(validationDatasetsQuery(scope))
   const datasets = scope === 'demo' ? catalog.data?.datasets : teamDatasets.data
-  const dataset = datasets?.find(item => item.id === datasetChoice)?.id ?? datasets?.[0]?.id ?? ''
+  const dataset = datasets?.find(item => item.id === datasetChoice)?.id ?? datasets?.find(item => item.id === 'synthetic-year-v1')?.id ?? datasets?.[0]?.id ?? ''
   const baseline = catalog.data?.baselines.find(item => item.id === baselineChoice)?.id
     ?? catalog.data?.baselines.find(item => item.id === 'factor-rank')?.id ?? catalog.data?.baselines[0]?.id ?? ''
   const submissions = useQuery(submissionsQuery(scope, page * pageSize, pageSize + 1))
@@ -81,7 +83,7 @@ export function Workspace() {
     return () => cancelAnimationFrame(frame)
   }, [submissions.isPending])
 
-  const workspace = (control: string): WorkspaceState => ({ scope, selected, dataset, page, scroll: window.scrollY, control })
+  const workspace = (control: string): WorkspaceState => ({ scope, selected, dataset, testWindow, page, scroll: window.scrollY, control })
   function refreshStage(error: Error) {
     if (error instanceof ApiError && error.code === 'VALIDATION_CLOSED') void competition.query.refetch()
   }
@@ -101,14 +103,14 @@ export function Workspace() {
   })
   const start = useMutation({
     mutationFn: async ({ item, context }: { item: Submission; context: WorkspaceState }) => {
-      const storageKey = validationStorageKey(scope, `request.${item.id}.${context.dataset}`)
+      const storageKey = validationStorageKey(scope, `request.${item.id}.${context.dataset}.${context.testWindow ?? 'quick'}`)
       const key = keys.current.get(storageKey) ?? readLocal(storageKey)
         ?? Array.from(crypto.getRandomValues(new Uint8Array(16)), byte => byte.toString(16).padStart(2, '0')).join('')
       keys.current.set(storageKey, key)
       writeLocal(storageKey, key)
       const clear = () => { keys.current.delete(storageKey); writeLocal(storageKey, null) }
       try {
-        const run = await api.start({ submission_id: item.id, dataset_id: context.dataset }, key, csrf)
+        const run = await api.start({ submission_id: item.id, dataset_id: context.dataset, test_window: context.testWindow ?? 'quick' }, key, csrf)
         clear()
         return run
       } catch (error) {
@@ -131,9 +133,9 @@ export function Workspace() {
     onSettled: () => { starting.current = false },
   })
   const archive = selected?.source.kind === 'archive'
-  const uncertain = start.error && start.variables?.item.id === selected?.id && start.variables?.context.dataset === dataset
+  const uncertain = start.error && start.variables?.item.id === selected?.id && start.variables?.context.dataset === dataset && start.variables?.context.testWindow === testWindow
     && (!(start.error instanceof ApiError) || start.error.status >= 500 || start.error.status === 408)
-  const recoverable = selected && dataset && readLocal(validationStorageKey(scope, `request.${selected.id}.${dataset}`))
+  const recoverable = selected && dataset && readLocal(validationStorageKey(scope, `request.${selected.id}.${dataset}.${testWindow}`))
   const mayRun = selected && dataset && (competition.open || uncertain || recoverable) && !start.isPending
   const quota = start.error instanceof ApiError && start.error.code === 'VALIDATION_LIMIT'
   const hasVersions = !!selected || !!submissions.data?.length || page > 0
@@ -168,6 +170,14 @@ export function Workspace() {
           <CatalogSelect id="dataset" label={t("验证数据")} entries={datasets} value={dataset}
             placeholder={t("暂无可用数据集")} disabled={start.isPending} showId
             onChange={value => { setDataset(value); start.reset() }} />
+          <fieldset className="test-window-options" disabled={start.isPending}>
+            <legend>{t('测试周期')}</legend>
+            <label data-selected={testWindow === 'quick'}><input type="radio" name="test-window" value="quick" checked={testWindow === 'quick'} onChange={() => { setTestWindow('quick'); start.reset() }} />
+              <span><strong>{t('2 个月快速测试')}</strong><small>{t('快速验证策略，动态回放交易过程')}</small></span></label>
+            <label data-selected={testWindow === 'full'}><input type="radio" name="test-window" value="full" checked={testWindow === 'full'} onChange={() => { setTestWindow('full'); start.reset() }} />
+              <span><strong>{t('一年完整测试')}</strong><small>{t('覆盖完整年度，查看净值与详细结果')}</small></span></label>
+          </fieldset>
+          <p className="muted test-window-note">{t('取所选数据末尾的对应区间；实际覆盖以结果日期为准。人工演示行情不代表真实市场。')}</p>
           {quota ? <p className="feedback" role="alert">{t("本队今日验证额度已用完（北京时间）。")}</p>
             : start.error && <Feedback error={start.error} />}
           {uncertain && <p className="muted">{t("结果待核实。重试将复用原请求。")}</p>}
@@ -177,7 +187,7 @@ export function Workspace() {
               starting.current = true
               start.mutate({ item: selected, context: workspace('start-validation') })
             }}>
-            <Play size={16} aria-hidden="true" />{start.isPending ? t("正在发起…") : uncertain || recoverable ? t("核实或重试") : t("发起验证")}
+            <Play size={16} aria-hidden="true" />{start.isPending ? t("正在发起…") : uncertain || recoverable ? t("核实或重试") : t(testWindow === 'quick' ? '开始快速测试' : '开始完整测试')}
           </button>
           {scope !== 'demo' && competition.state && <small>{t("每队每日验证上限")} · {competition.state.settings?.daily_validation_limit ?? 20}</small>}
         </section>}

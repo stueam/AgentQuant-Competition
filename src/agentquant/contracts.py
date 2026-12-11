@@ -42,6 +42,7 @@ class Submission(CreateSubmission):
 class CreateRun(Contract):
     submission_id: UUID
     dataset_id: Identifier
+    test_window: Literal["quick", "full"] = "full"
 
 
 class RunSpec(Contract):
@@ -52,6 +53,7 @@ class RunSpec(Contract):
     rules_version: Identifier
     seed: int = 0
     kind: RunKind = "validation"
+    test_window: Literal["quick", "full"] | None = None
     dataset_sha256: str | None = None
     archive: ArchiveRuntime | None = None
     trading_rules: Rules | None = None
@@ -206,6 +208,7 @@ class Run(Contract):
     created_at: datetime
     error: RunError | None = None
     kind: RunKind = "validation"
+    test_window: Literal["quick", "full"] = "full"
 
 
 class CatalogEntry(Contract):

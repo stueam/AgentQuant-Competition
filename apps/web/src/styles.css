@@ -269,6 +269,14 @@ dialog > * + * { margin-top: 14px; }
 .pref-tip, .preference-menu { position: absolute; z-index: 10; top: calc(100% + 5px); right: 0; border: 1px solid var(--edge); border-radius: 7px; background: var(--panel); color: var(--ink); box-shadow: 0 6px 18px var(--shadow); }
 .pref-tip { visibility: hidden; width: max-content; pointer-events: none; font-size: 12px; padding: 5px 9px; }
 .pref-button:is(:hover,:focus-visible) + .pref-tip { visibility: visible; }
+.test-window-options { display: grid; gap: 8px; border: 0; padding: 0; margin: 18px 0 8px; }
+.test-window-options legend { padding: 0 0 8px; font-size: .8rem; color: var(--muted); }
+.test-window-options > label { display: flex; align-items: center; gap: 10px; padding: 12px; border: 1px solid var(--edge); border-radius: 8px; cursor: pointer; }
+.test-window-options > label[data-selected=true] { border-color: var(--ink); background: var(--raised); }
+.test-window-options input { width: 16px; min-height: 16px; margin: 0; flex: none; accent-color: var(--ink); }
+.test-window-options span { display: grid; gap: 4px; }
+.test-window-options strong { font-size: .85rem; font-weight: 550; }
+.test-window-options small, .test-window-note { color: var(--muted); font-size: .73rem; }
 .preference-menu { min-width: 154px; padding: 4px; }
 .preference-menu button { display: flex; width: 100%; justify-content: space-between; align-items: center; min-height: 40px; padding: 7px 10px; border-radius: 4px; }
 .preference-menu button:is(:focus-visible,:hover) { background: var(--raised); outline-offset: -2px; }

@@ -13,7 +13,7 @@ from typing import Annotated, Literal
 from pydantic import AwareDatetime, Field, StringConstraints, ValidationError, model_validator
 
 from .contracts import Identifier, Title
-from .demo_catalog import DATASET_ID, OFFICIAL_DATASET_ID, dataset_bytes
+from .demo_catalog import DATASET_ID, OFFICIAL_DATASET_ID, DATASETS, dataset_bytes
 from .evaluator import Dataset, MarketDataError
 from .sdk import Contract, FactorValue
 
@@ -155,7 +155,7 @@ def read_object(checksum: str) -> bytes:
 
 
 def evaluation_bytes(dataset_id: str, expected_sha256: str | None) -> bytes:
-    if dataset_id in {DATASET_ID, OFFICIAL_DATASET_ID}:
+    if dataset_id in DATASETS:
         return dataset_bytes(dataset_id)
     manifest = load_manifest(dataset_id)
     if (manifest is None or expected_sha256 is None

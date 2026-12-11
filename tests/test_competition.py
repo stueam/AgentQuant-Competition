@@ -36,7 +36,7 @@ def test_cutoff_quota_and_official_batch(tmp_path: Path, sign_in) -> None:
         assert admin.put(settings_url, json=settings).status_code == 409
 
         path = f"{CONTEST}/datasets"
-        assert [row["id"] for row in captain.get(path).json()] == ["synthetic-v1"]
+        assert [row["id"] for row in captain.get(path).json()] == ["synthetic-v1", "synthetic-year-v1"]
         assert captain.get(f"{path}/synthetic-official-v1/download").status_code == 404
         assert captain.get(f"{path}/synthetic-v1/download").json()["id"] == "synthetic-v1"
         submission = captain.post("/api/v1/submissions", json=BASELINE).raise_for_status().json()

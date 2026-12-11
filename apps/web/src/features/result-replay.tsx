@@ -17,10 +17,11 @@ const adjustmentLabels = {
   LEGACY_ACTION: '公司行动',
 }
 
-export function ResultReplay({ scope, runId, officialResult }: {
+export function ResultReplay({ scope, runId, officialResult, testWindow }: {
   scope: string
   runId: string
   officialResult?: Result
+  testWindow?: 'quick' | 'full'
 }) {
   const { t } = useLanguage()
   const auth = scope !== 'demo'
@@ -48,7 +49,7 @@ export function ResultReplay({ scope, runId, officialResult }: {
     {validation.error && <Feedback error={validation.error} retry={() => void validation.refetch()} />}
     {(replay.isPending || (!official && validation.isPending)) && <Loading>{t('正在读取回放…')}</Loading>}
     {replay.data && result && <Suspense fallback={<Loading>{t('正在加载交易回放…')}</Loading>}>
-      <TradeReplay market={replay.data} result={result} actions={
+      <TradeReplay key={runId} market={replay.data} result={result} testWindow={testWindow} actions={
         <button className="button secondary" disabled={download.isPending} onClick={() => download.mutate()}>
           <Download size={15} aria-hidden="true" />
           {download.isPending ? t('正在导出…') : t('导出 Trace')}
