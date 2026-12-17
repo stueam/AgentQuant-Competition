@@ -1,4 +1,60 @@
-stages: [build, deploy]
+stages: [test, quality, build, deploy]
+
+unit-test:
+  stage: test
+  image: python:3.12-slim
+  rules:
+    - if: '$CI_COMMIT_BRANCH'
+  script:
+    - python -m pip install --disable-pip-version-check uv==0.9.13
+    - uv sync --locked --no-install-project
+    - uv pip install --python .venv/bin/python coverage==7.10.7
+    - export PYTHONPATH="$CI_PROJECT_DIR/src"
+    - |
+      status=0
+      .venv/bin/python -m coverage run -m pytest -q -rs -o junit_family=xunit1 --junitxml=xunit-reports/xunit-result.xml || status=$?
+      .venv/bin/python -m coverage xml -o coverage-reports/coverage.xml
+      .venv/bin/python -m coverage report --precision=2 --fail-under=80
+      exit "$status"
+  coverage: '/^TOTAL\s+\d+\s+\d+\s+([\d.]+)%/'
+  artifacts:
+    when: always
+    expire_in: 14 days
+    paths:
+      - coverage-reports/coverage.xml
+      - xunit-reports/xunit-result.xml
+    reports:
+      junit: xunit-reports/xunit-result.xml
+      coverage_report:
+        coverage_format: cobertura
+        path: coverage-reports/coverage.xml
+
+sonarqube-check:
+  stage: quality
+  image:
+    name: sonarsource/sonar-scanner-cli:11
+    entrypoint: [""]
+  rules:
+    - if: '$CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH'
+  variables:
+    SONAR_USER_HOME: "${CI_PROJECT_DIR}/.sonar"
+    GIT_DEPTH: "0"
+  cache:
+    key: "sonar-cache-$CI_COMMIT_REF_SLUG"
+    paths:
+      - .sonar/cache
+  needs:
+    - job: unit-test
+      artifacts: true
+  script:
+    - |
+      set -eu
+      : "${SONAR_TOKEN:?Configure SONAR_TOKEN for the protected default branch}"
+      : "${SONAR_HOST_URL:?Configure SONAR_HOST_URL in GitLab}"
+      test -s coverage-reports/coverage.xml
+      test -s xunit-reports/xunit-result.xml
+      sonar-scanner
+  allow_failure: false
 
 build-backend:
   stage: build
