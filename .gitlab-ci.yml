@@ -1,4 +1,4 @@
-stages: [build]
+stages: [build, deploy]
 
 build-backend:
   stage: build
@@ -136,3 +136,188 @@ build-frontend:
         --local dockerfile="$context" \
         --output "type=image,name=$image,push=true"
       printf 'Pushed %s\n' "$image"
+
+.sec-present:
+  image:
+    name: alpine/k8s:1.35.1
+    entrypoint: [""]
+  before_script:
+    - |
+      set -eu
+      work="$(mktemp -d)"
+      if [ "$CI_JOB_NAME" = "deploy-secoder" ]; then
+        : "${TOKEN:?Set TOKEN on the protected default branch}"
+        : "${NAMESPACE:?Set NAMESPACE}"
+        : "${GITLAB_REGISTRY_USER:?Set GITLAB_REGISTRY_USER}"
+        : "${GITLAB_DEPLOY_TOKEN:?Set GITLAB_DEPLOY_TOKEN}"
+        printf '%s\n' "$NAMESPACE" | grep -Eq '^u-[0-9]+$' || { echo 'Expected NAMESPACE=u-<student number>'; exit 1; }
+        AQ_HOST="${NAMESPACE}-agentquant.t.secoder.net"
+      else
+        AQ_HOST="u-0000000000-agentquant.t.secoder.net"
+      fi
+      cat > "$work/kustomization.yaml" <<'KUSTOMIZE'
+      apiVersion: kustomize.config.k8s.io/v1beta1
+      kind: Kustomization
+      resources: [app.yaml]
+      KUSTOMIZE
+      cat > "$work/app.yaml" <<MANIFEST
+      apiVersion: v1
+      kind: PersistentVolumeClaim
+      metadata:
+        name: agentquant-data
+      spec:
+        storageClassName: nfs-tmp
+        accessModes: [ReadWriteOnce]
+        resources:
+          requests:
+            storage: 1Gi
+      ---
+      apiVersion: apps/v1
+      kind: Deployment
+      metadata:
+        name: agentquant
+      spec:
+        replicas: 1
+        strategy: {type: Recreate}
+        selector:
+          matchLabels: {app: agentquant}
+        template:
+          metadata:
+            labels: {app: agentquant}
+          spec:
+            automountServiceAccountToken: false
+            imagePullSecrets:
+              - name: agentquant-registry
+            securityContext:
+              runAsNonRoot: true
+              fsGroup: 10001
+              seccompProfile: {type: RuntimeDefault}
+            volumes:
+              - name: data
+                persistentVolumeClaim:
+                  claimName: agentquant-data
+            containers:
+              - name: frontend
+                image: ${CI_REGISTRY_IMAGE}/frontend:${CI_COMMIT_SHA}
+                securityContext:
+                  allowPrivilegeEscalation: false
+                  capabilities: {drop: ["ALL"]}
+                ports:
+                  - {name: http, containerPort: 8080}
+                readinessProbe:
+                  httpGet: {path: /, port: http}
+                  periodSeconds: 5
+                resources:
+                  requests: {cpu: 20m, memory: 32Mi}
+                  limits: {cpu: 125m, memory: 128Mi}
+              - name: api
+                image: ${CI_REGISTRY_IMAGE}/backend:${CI_COMMIT_SHA}
+                securityContext:
+                  allowPrivilegeEscalation: false
+                  capabilities: {drop: ["ALL"]}
+                env:
+                  - {name: AGENTQUANT_ALLOW_DEMO, value: "0"}
+                  - {name: AGENTQUANT_SECURE_COOKIE, value: "1"}
+                ports:
+                  - {name: api, containerPort: 8000}
+                volumeMounts:
+                  - {name: data, mountPath: /data}
+                readinessProbe:
+                  httpGet: {path: /healthz, port: api}
+                  periodSeconds: 5
+                  timeoutSeconds: 5
+                resources:
+                  requests: {cpu: 50m, memory: 128Mi}
+                  limits: {cpu: 250m, memory: 512Mi}
+              - name: worker
+                image: ${CI_REGISTRY_IMAGE}/backend:${CI_COMMIT_SHA}
+                command: ["python", "-m", "agentquant.worker"]
+                securityContext:
+                  allowPrivilegeEscalation: false
+                  capabilities: {drop: ["ALL"]}
+                volumeMounts:
+                  - {name: data, mountPath: /data}
+                resources:
+                  requests: {cpu: 50m, memory: 128Mi}
+                  limits: {cpu: 250m, memory: 512Mi}
+      ---
+      apiVersion: v1
+      kind: Service
+      metadata:
+        name: agentquant
+      spec:
+        type: ClusterIP
+        selector: {app: agentquant}
+        ports:
+          - {name: http, port: 80, targetPort: http}
+      ---
+      apiVersion: gateway.networking.k8s.io/v1
+      kind: HTTPRoute
+      metadata:
+        name: agentquant
+      spec:
+        parentRefs:
+          - group: gateway.networking.k8s.io
+            kind: Gateway
+            name: traefik-gateway
+            namespace: infra
+        hostnames:
+          - ${AQ_HOST}
+        rules:
+          - matches:
+              - path: {type: PathPrefix, value: /}
+            backendRefs:
+              - {name: agentquant, kind: Service, port: 80}
+      MANIFEST
+      kubectl kustomize "$work" > "$work/rendered.yml"
+      test -s "$work/rendered.yml"
+      echo 'Rendered resources:'
+      grep '^kind:' "$work/rendered.yml"
+
+check-deploy:
+  extends: .sec-present
+  stage: build
+  rules:
+    - if: '$CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH'
+    - if: '$CI_COMMIT_BRANCH == "secoder-build"'
+  script:
+    - echo "Kustomize check passed"
+
+deploy-secoder:
+  extends: .sec-present
+  stage: deploy
+  resource_group: agentquant-secoder
+  rules:
+    - if: '$CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH'
+      when: manual
+      allow_failure: false
+  script:
+    - |
+      set -eu
+      kube() { kubectl --token="$TOKEN" --namespace="$NAMESPACE" "$@"; }
+      kube apply --dry-run=server -f "$work/rendered.yml"
+      umask 077
+      kube create secret docker-registry agentquant-registry \
+        --docker-server="$CI_REGISTRY" \
+        --docker-username="$GITLAB_REGISTRY_USER" \
+        --docker-password="$GITLAB_DEPLOY_TOKEN" \
+        --dry-run=client -o yaml > "$work/registry.yml"
+      kube apply -f "$work/registry.yml"
+      kube apply -f "$work/rendered.yml"
+      if ! kube rollout status deployment/agentquant --timeout=300s; then
+        kube get pods -l app=agentquant
+        kube get pvc agentquant-data
+        kube describe pods -l app=agentquant
+        exit 1
+      fi
+      kube get httproute agentquant
+      for attempt in $(seq 1 15); do
+        conditions="$(kube get httproute agentquant -o jsonpath='{range .status.parents[*].conditions[*]}{.type}={.status}{" "}{end}')"
+        if echo "$conditions" | grep -q 'Accepted=True' && echo "$conditions" | grep -q 'ResolvedRefs=True'; then
+          echo "Open https://$AQ_HOST/ and https://$AQ_HOST/api/v1/catalog"
+          exit 0
+        fi
+        sleep 2
+      done
+      kube describe httproute agentquant
+      exit 1
