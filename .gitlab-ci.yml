@@ -1,0 +1,323 @@
+stages: [build, deploy]
+
+build-backend:
+  stage: build
+  image:
+    name: moby/buildkit:rootless
+    entrypoint: [""]
+  variables:
+    BUILDKITD_FLAGS: "--oci-worker-no-process-sandbox --config /tmp/buildkitd.toml"
+  rules:
+    - if: '$CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH'
+    - if: '$CI_COMMIT_BRANCH == "secoder-build"'
+  script:
+    - |
+      set -eu
+      # SECoder's BuildKit template scopes this exception to Docker Hub.
+      cat > /tmp/buildkitd.toml <<'TOML'
+      [registry."docker.io"]
+        insecure = true
+      TOML
+      # Only send the backend code and its lockfile to BuildKit.
+      context="$(mktemp -d)"
+      cp pyproject.toml uv.lock "$context/"
+      mkdir "$context/src"
+      cp -R src/agentquant "$context/src/"
+      cat > "$context/Dockerfile" <<'DOCKERFILE'
+      FROM python:3.12-slim@sha256:5b5fe805d367f8f5a359ded6ab2652b7f9a206453ee6ee789c0045ba6ec15016
+      COPY --from=ghcr.io/astral-sh/uv:0.9.13 /uv /usr/local/bin/uv
+      WORKDIR /app
+      ENV PATH="/app/.venv/bin:$PATH" PYTHONPATH="/app/src" PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1
+      COPY pyproject.toml uv.lock ./
+      RUN uv sync --locked --no-dev --no-install-project --no-cache
+      COPY src/agentquant/ ./src/agentquant/
+      RUN mkdir /data && chown 10001:10001 /data
+      ENV AGENTQUANT_DB=/data/local.sqlite3 AGENTQUANT_DATA_ROOT=/data/datasets AGENTQUANT_ALLOW_DEMO=0 AGENTQUANT_SECURE_COOKIE=1
+      USER 10001:10001
+      RUN python -c "from agentquant.api import app; import agentquant.worker"
+      EXPOSE 8000
+      CMD ["uvicorn", "agentquant.api:app", "--host", "0.0.0.0", "--port", "8000"]
+      DOCKERFILE
+
+      # Use GitLab's temporary job credentials for the push.
+      umask 077
+      export DOCKER_CONFIG="$(mktemp -d)"
+      auth="$(printf '%s:%s' "$CI_REGISTRY_USER" "$CI_REGISTRY_PASSWORD" | base64 | tr -d '\n')"
+      printf '{"auths":{"%s":{"auth":"%s"}}}\n' "$CI_REGISTRY" "$auth" > "$DOCKER_CONFIG/config.json"
+      unset auth
+      image="$CI_REGISTRY_IMAGE/backend:$CI_COMMIT_SHA"
+      buildctl-daemonless.sh build \
+        --frontend dockerfile.v0 \
+        --local context="$context" \
+        --local dockerfile="$context" \
+        --output "type=image,name=$image,push=true"
+      printf 'Pushed %s\n' "$image"
+
+build-frontend:
+  stage: build
+  image:
+    name: moby/buildkit:rootless
+    entrypoint: [""]
+  variables:
+    BUILDKITD_FLAGS: "--oci-worker-no-process-sandbox --config /tmp/buildkitd.toml"
+  rules:
+    - if: '$CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH'
+    - if: '$CI_COMMIT_BRANCH == "secoder-build"'
+  script:
+    - |
+      set -eu
+      # SECoder's BuildKit template scopes this exception to Docker Hub.
+      cat > /tmp/buildkitd.toml <<'TOML'
+      [registry."docker.io"]
+        insecure = true
+      TOML
+      context="$(mktemp -d)"
+      mkdir -p "$context/apps" "$context/entrants"
+      cp -R apps/web "$context/apps/"
+      cp entrants/agentquant-strategy-v1.zip entrants/sample-trace.jsonl "$context/entrants/"
+      cat > "$context/nginx.conf" <<'NGINX'
+      worker_processes 1;
+      pid /tmp/nginx.pid;
+      error_log /dev/stderr warn;
+      events { worker_connections 512; }
+      http {
+        include /etc/nginx/mime.types;
+        default_type application/octet-stream;
+        access_log off;
+        client_body_temp_path /tmp/client_body;
+        proxy_temp_path /tmp/proxy;
+        fastcgi_temp_path /tmp/fastcgi;
+        uwsgi_temp_path /tmp/uwsgi;
+        scgi_temp_path /tmp/scgi;
+        server {
+          listen 8080;
+          root /srv/www;
+          client_max_body_size 64m;
+          location /api/ {
+            proxy_pass http://127.0.0.1:8000;
+            proxy_set_header Host $host;
+            proxy_set_header X-Forwarded-Proto $http_x_forwarded_proto;
+            proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+          }
+          location /assets/ { try_files $uri =404; }
+          location /resources/ { try_files $uri =404; }
+          location / { try_files $uri $uri/ /index.html; }
+        }
+      }
+      NGINX
+      cat > "$context/Dockerfile" <<'DOCKERFILE'
+      FROM node:22-bookworm-slim@sha256:bb1bfa8eeb0ecbb463fc52f1b689d147b73f53cc57ab6cf0d22eb27504e27070 AS build
+      WORKDIR /app/apps/web
+      COPY apps/web/package.json apps/web/package-lock.json ./
+      RUN npm ci --no-audit --no-fund
+      COPY apps/web/ ./
+      COPY entrants/ /app/entrants/
+      RUN npm run build && test -f dist/index.html
+      FROM nginx:stable-alpine@sha256:83cc137be6094da4a311e2882a048eb15d463ff06250f4c05dd611d27468bdce
+      COPY nginx.conf /etc/nginx/nginx.conf
+      COPY --from=build /app/apps/web/dist/ /srv/www/
+      USER 101:101
+      RUN nginx -t
+      EXPOSE 8080
+      ENTRYPOINT ["nginx"]
+      CMD ["-g", "daemon off;"]
+      DOCKERFILE
+
+      # Use GitLab's temporary job credentials for the push.
+      umask 077
+      export DOCKER_CONFIG="$(mktemp -d)"
+      auth="$(printf '%s:%s' "$CI_REGISTRY_USER" "$CI_REGISTRY_PASSWORD" | base64 | tr -d '\n')"
+      printf '{"auths":{"%s":{"auth":"%s"}}}\n' "$CI_REGISTRY" "$auth" > "$DOCKER_CONFIG/config.json"
+      unset auth
+      image="$CI_REGISTRY_IMAGE/frontend:$CI_COMMIT_SHA"
+      buildctl-daemonless.sh build \
+        --frontend dockerfile.v0 \
+        --local context="$context" \
+        --local dockerfile="$context" \
+        --output "type=image,name=$image,push=true"
+      printf 'Pushed %s\n' "$image"
+
+.sec-present:
+  image:
+    name: alpine/k8s:1.35.1
+    entrypoint: [""]
+  before_script:
+    - |
+      set -eu
+      work="$(mktemp -d)"
+      if [ "$CI_JOB_NAME" = "deploy-secoder" ]; then
+        : "${TOKEN:?Set TOKEN on the protected default branch}"
+        : "${NAMESPACE:?Set NAMESPACE}"
+        : "${GITLAB_REGISTRY_USER:?Set GITLAB_REGISTRY_USER}"
+        : "${GITLAB_DEPLOY_TOKEN:?Set GITLAB_DEPLOY_TOKEN}"
+        printf '%s\n' "$NAMESPACE" | grep -Eq '^u-[0-9]+$' || { echo 'Expected NAMESPACE=u-<student number>'; exit 1; }
+        AQ_HOST="${NAMESPACE}-agentquant.t.secoder.net"
+      else
+        AQ_HOST="u-0000000000-agentquant.t.secoder.net"
+      fi
+      cat > "$work/kustomization.yaml" <<'KUSTOMIZE'
+      apiVersion: kustomize.config.k8s.io/v1beta1
+      kind: Kustomization
+      resources: [app.yaml]
+      KUSTOMIZE
+      cat > "$work/app.yaml" <<MANIFEST
+      apiVersion: v1
+      kind: PersistentVolumeClaim
+      metadata:
+        name: agentquant-data
+      spec:
+        storageClassName: nfs-tmp
+        accessModes: [ReadWriteOnce]
+        resources:
+          requests:
+            storage: 1Gi
+      ---
+      apiVersion: apps/v1
+      kind: Deployment
+      metadata:
+        name: agentquant
+      spec:
+        replicas: 1
+        strategy: {type: Recreate}
+        selector:
+          matchLabels: {app: agentquant}
+        template:
+          metadata:
+            labels: {app: agentquant}
+          spec:
+            automountServiceAccountToken: false
+            imagePullSecrets:
+              - name: agentquant-registry
+            securityContext:
+              runAsNonRoot: true
+              fsGroup: 10001
+              seccompProfile: {type: RuntimeDefault}
+            volumes:
+              - name: data
+                persistentVolumeClaim:
+                  claimName: agentquant-data
+            containers:
+              - name: frontend
+                image: ${CI_REGISTRY_IMAGE}/frontend:${CI_COMMIT_SHA}
+                securityContext:
+                  allowPrivilegeEscalation: false
+                  capabilities: {drop: ["ALL"]}
+                ports:
+                  - {name: http, containerPort: 8080}
+                readinessProbe:
+                  httpGet: {path: /, port: http}
+                  periodSeconds: 5
+                resources:
+                  requests: {cpu: 20m, memory: 32Mi}
+                  limits: {cpu: 125m, memory: 128Mi}
+              - name: api
+                image: ${CI_REGISTRY_IMAGE}/backend:${CI_COMMIT_SHA}
+                securityContext:
+                  allowPrivilegeEscalation: false
+                  capabilities: {drop: ["ALL"]}
+                env:
+                  - {name: AGENTQUANT_ALLOW_DEMO, value: "0"}
+                  - {name: AGENTQUANT_SECURE_COOKIE, value: "1"}
+                ports:
+                  - {name: api, containerPort: 8000}
+                volumeMounts:
+                  - {name: data, mountPath: /data}
+                readinessProbe:
+                  httpGet: {path: /healthz, port: api}
+                  periodSeconds: 5
+                  timeoutSeconds: 5
+                resources:
+                  requests: {cpu: 50m, memory: 128Mi}
+                  limits: {cpu: 250m, memory: 512Mi}
+              - name: worker
+                image: ${CI_REGISTRY_IMAGE}/backend:${CI_COMMIT_SHA}
+                command: ["python", "-m", "agentquant.worker"]
+                securityContext:
+                  allowPrivilegeEscalation: false
+                  capabilities: {drop: ["ALL"]}
+                volumeMounts:
+                  - {name: data, mountPath: /data}
+                resources:
+                  requests: {cpu: 50m, memory: 128Mi}
+                  limits: {cpu: 250m, memory: 512Mi}
+      ---
+      apiVersion: v1
+      kind: Service
+      metadata:
+        name: agentquant
+      spec:
+        type: ClusterIP
+        selector: {app: agentquant}
+        ports:
+          - {name: http, port: 80, targetPort: http}
+      ---
+      apiVersion: gateway.networking.k8s.io/v1
+      kind: HTTPRoute
+      metadata:
+        name: agentquant
+      spec:
+        parentRefs:
+          - group: gateway.networking.k8s.io
+            kind: Gateway
+            name: traefik-gateway
+            namespace: infra
+        hostnames:
+          - ${AQ_HOST}
+        rules:
+          - matches:
+              - path: {type: PathPrefix, value: /}
+            backendRefs:
+              - {name: agentquant, kind: Service, port: 80}
+      MANIFEST
+      kubectl kustomize "$work" > "$work/rendered.yml"
+      test -s "$work/rendered.yml"
+      echo 'Rendered resources:'
+      grep '^kind:' "$work/rendered.yml"
+
+check-deploy:
+  extends: .sec-present
+  stage: build
+  rules:
+    - if: '$CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH'
+    - if: '$CI_COMMIT_BRANCH == "secoder-build"'
+  script:
+    - echo "Kustomize check passed"
+
+deploy-secoder:
+  extends: .sec-present
+  stage: deploy
+  resource_group: agentquant-secoder
+  rules:
+    - if: '$CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH'
+      when: manual
+      allow_failure: false
+  script:
+    - |
+      set -eu
+      kube() { kubectl --token="$TOKEN" --namespace="$NAMESPACE" "$@"; }
+      kube apply --dry-run=server -f "$work/rendered.yml"
+      umask 077
+      kube create secret docker-registry agentquant-registry \
+        --docker-server="$CI_REGISTRY" \
+        --docker-username="$GITLAB_REGISTRY_USER" \
+        --docker-password="$GITLAB_DEPLOY_TOKEN" \
+        --dry-run=client -o yaml > "$work/registry.yml"
+      kube apply -f "$work/registry.yml"
+      kube apply -f "$work/rendered.yml"
+      if ! kube rollout status deployment/agentquant --timeout=300s; then
+        kube get pods -l app=agentquant
+        kube get pvc agentquant-data
+        kube describe pods -l app=agentquant
+        exit 1
+      fi
+      kube get httproute agentquant
+      for attempt in $(seq 1 15); do
+        conditions="$(kube get httproute agentquant -o jsonpath='{range .status.parents[*].conditions[*]}{.type}={.status}{" "}{end}')"
+        if echo "$conditions" | grep -q 'Accepted=True' && echo "$conditions" | grep -q 'ResolvedRefs=True'; then
+          echo "Open https://$AQ_HOST/ and https://$AQ_HOST/api/v1/catalog"
+          exit 0
+        fi
+        sleep 2
+      done
+      kube describe httproute agentquant
+      exit 1
