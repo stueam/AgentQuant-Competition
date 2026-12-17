@@ -227,7 +227,7 @@ build-frontend:
                   periodSeconds: 5
                   timeoutSeconds: 5
                 resources:
-                  requests: {cpu: 50m, memory: 128Mi}
+                  requests: {cpu: 50m, memory: 96Mi}
                   limits: {cpu: 250m, memory: 512Mi}
               - name: worker
                 image: ${CI_REGISTRY_IMAGE}/backend:${CI_COMMIT_SHA}
@@ -238,7 +238,7 @@ build-frontend:
                 volumeMounts:
                   - {name: data, mountPath: /data}
                 resources:
-                  requests: {cpu: 50m, memory: 128Mi}
+                  requests: {cpu: 50m, memory: 96Mi}
                   limits: {cpu: 250m, memory: 512Mi}
       ---
       apiVersion: v1
@@ -278,6 +278,7 @@ check-deploy:
   extends: .sec-present
   stage: build
   rules:
+    - if: '$CI_COMMIT_BRANCH == "fix/secoder-pod-admission"'
     - if: '$CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH'
     - if: '$CI_COMMIT_BRANCH == "secoder-build"'
   script:
@@ -295,6 +296,20 @@ deploy-secoder:
     - |
       set -eu
       kube() { kubectl --token="$TOKEN" --namespace="$NAMESPACE" "$@"; }
+      pod_diagnostics() {
+        kube get replicaset,pod -l app=agentquant -o wide || true
+        kube get deployment agentquant -o jsonpath='{range .status.conditions[*]}{.reason}{": "}{.message}{"\\n"}{end}' || true
+        kube get replicaset -l app=agentquant -o jsonpath='{range .items[*]}{.metadata.name}{" "}{range .status.conditions[*]}{.reason}{": "}{.message}{"\\n"}{end}{end}' || true
+        kube get events --field-selector=type=Warning --sort-by=.metadata.creationTimestamp \
+          -o 'custom-columns=OBJECT:.involvedObject.name,REASON:.reason,MESSAGE:.message' \
+          | awk '$1 == "agentquant" || $1 ~ /^agentquant-/' | tail -20 || true
+        kube get resourcequota,limitrange || true
+        kube get pvc agentquant-data || true
+      }
+      if kube get deployment agentquant >/dev/null 2>&1; then
+        echo 'Existing release: AgentQuant controller conditions, warnings and quotas'
+        pod_diagnostics
+      fi
       kube apply --dry-run=server -f "$work/rendered.yml"
       umask 077
       kube create secret docker-registry agentquant-registry \
@@ -305,9 +320,9 @@ deploy-secoder:
       kube apply -f "$work/registry.yml"
       kube apply -f "$work/rendered.yml"
       if ! kube rollout status deployment/agentquant --timeout=300s; then
-        kube get pods -l app=agentquant
-        kube get pvc agentquant-data
-        kube describe pods -l app=agentquant
+        echo 'Rollout failed: AgentQuant controller conditions, warnings and quotas'
+        pod_diagnostics
+        kube describe pods -l app=agentquant || true
         exit 1
       fi
       kube get httproute agentquant
