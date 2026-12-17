@@ -6,20 +6,25 @@ build-backend:
     name: moby/buildkit:rootless
     entrypoint: [""]
   variables:
-    BUILDKITD_FLAGS: --oci-worker-no-process-sandbox
+    BUILDKITD_FLAGS: "--oci-worker-no-process-sandbox --config /tmp/buildkitd.toml"
   rules:
     - if: '$CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH'
     - if: '$CI_COMMIT_BRANCH == "secoder-build"'
   script:
     - |
       set -eu
+      # SECoder's BuildKit template scopes this exception to Docker Hub.
+      cat > /tmp/buildkitd.toml <<'TOML'
+      [registry."docker.io"]
+        insecure = true
+      TOML
       # Only send the backend code and its lockfile to BuildKit.
       context="$(mktemp -d)"
       cp pyproject.toml uv.lock "$context/"
       mkdir "$context/src"
       cp -R src/agentquant "$context/src/"
       cat > "$context/Dockerfile" <<'DOCKERFILE'
-      FROM python:3.12-slim
+      FROM python:3.12-slim@sha256:5b5fe805d367f8f5a359ded6ab2652b7f9a206453ee6ee789c0045ba6ec15016
       COPY --from=ghcr.io/astral-sh/uv:0.9.13 /uv /usr/local/bin/uv
       WORKDIR /app
       ENV PATH="/app/.venv/bin:$PATH" PYTHONPATH="/app/src" PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1
