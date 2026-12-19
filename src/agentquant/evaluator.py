@@ -321,14 +321,11 @@ class _Portfolio:
             self.holdings.pop(asset, None)
         return cash_change
 
-    def risk_control_active(self) -> bool:
-        return self.margin.bankrupt or self.margin.risk_status == "FORCED_LIQUIDATION"
-
     def _settle_financing(self, current: date) -> None:
         margin = self.margin
         margin.phase = "CLOSE"
         margin.accrue(current, 1)
-        if self.risk_control_active():
+        if margin.risk_control_active():
             margin.repay(current, source="RISK_CONTROL")
         elif margin.mode == "auto":
             margin.repay(current, source="SYSTEM")
@@ -437,7 +434,7 @@ def evaluate(
         nav, account = portfolio.close_session(day, market, bought_today, rules)
         accounts.append(account)
         equity.append(EquityPoint(trading_date=day.trading_date, equity=nav))
-        if rules.financing_enabled and portfolio.risk_control_active():
+        if rules.financing_enabled and margin.risk_control_active():
             portfolio.orders = {}
             portfolio.pending = None
         elif index < len(dataset.days) - 1:
