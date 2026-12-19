@@ -44,7 +44,7 @@ def trace_lines(run: Run, result: EvaluationResult) -> Iterator[str]:
     yield json.dumps({"type": "RUN", **run.model_dump(mode="json")}, ensure_ascii=False) + "\n"
     # Each persisted collection is already chronological. Stream without duplicating the factor snapshots.
     sections = (
-        ("ADJUSTMENT", result.adjustments), ("TRADE", result.trades),
+        ("ADJUSTMENT", result.adjustments), ("FINANCING", result.financing), ("TRADE", result.trades),
         ("ORDER_SHORTFALL", result.order_shortfalls), ("ACCOUNT", result.accounts),
         ("EQUITY", result.equity), ("DECISION", result.decisions),
     )

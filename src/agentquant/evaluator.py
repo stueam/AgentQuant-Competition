@@ -198,6 +198,7 @@ def evaluate(
     dataset: Dataset, strategy: Strategy, rules: Rules, seed: int = 0,
     *, on_progress: Callable[[date], None] | None = None,
 ) -> EvaluationResult:
+    from .financing import MarginAccount
     cash = rules.money(rules.initial_cash)
     holdings: dict[str, int] = {}
     marks: dict[str, Decimal] = {}
@@ -208,12 +209,18 @@ def evaluate(
     accounts: list[AccountDay] = []
     decisions: list[DecisionDay] = []
     ledger = CorporateLedger()
+    margin = MarginAccount(cash, holdings, marks, ledger, rules)
+    financing_request = None
+    financing_mode = None
     events_by_date: dict[date, list[CorporateAction]] = {}
     for event in dataset.corporate_actions:
         events_by_date.setdefault(event.effective_date, []).append(event)
     strategy.initialize(StrategyContext(seed=seed))
 
     for index, day in enumerate(dataset.days):
+        margin.phase = "OPEN"
+        if rules.financing_enabled and index:
+            margin.accrue(day.trading_date, (day.trading_date - dataset.days[index - 1].trading_date).days - 1)
         market = {row.asset_id: row for row in day.market}
         cash += ledger.apply(day, events_by_date.get(day.trading_date, []), holdings, marks, orders, shortfalls, rules)
         for asset in ledger.settled & market.keys():
@@ -248,8 +255,12 @@ def evaluate(
                 marks.pop(asset, None)
 
         bought_today: dict[str, int] = {}
+        if rules.financing_enabled:
+            margin.cash = cash
+            bought_today = margin.session(day, orders, trades, shortfalls, financing_request, financing_mode)
+            cash = margin.cash
         opening_cash = cash
-        for asset, quantity in sorted(orders.items(), key=lambda item: (item[1] > 0, item[0])):
+        for asset, quantity in ([] if rules.financing_enabled else sorted(orders.items(), key=lambda item: (item[1] > 0, item[0]))):
             row = market.get(asset)
             if row is None:
                 shortfalls.append(shortfall(day, asset, quantity, "OPEN_UNAVAILABLE"))
@@ -283,10 +294,18 @@ def evaluate(
             row = market.get(asset)
             if asset not in marks or row is None or (not row.suspended and row.close is None):
                 raise MarketDataError(f"{day.trading_date}: missing valuation price for {asset}")
+        if rules.financing_enabled:
+            margin.phase = "CLOSE"
+            margin.accrue(day.trading_date, 1)
+            if margin.mode == "auto" or margin.bankrupt or margin.risk_status == "FORCED_LIQUIDATION":
+                margin.repay(day.trading_date, source="RISK_CONTROL" if margin.bankrupt or margin.risk_status == "FORCED_LIQUIDATION" else "SYSTEM")
+            margin.risk(day.trading_date, marks)
+            cash = margin.cash
         receivables = sum((entry[1] for entry in ledger.receivables.values()), Decimal(0))
         raw_market_value = sum((marks[asset] * shares for asset, shares in holdings.items()), Decimal(0))
-        nav = rules.money(cash + raw_market_value + receivables)
-        market_value = nav - cash - receivables
+        assets = rules.money(cash + raw_market_value + receivables)
+        market_value = assets - cash - receivables
+        nav = assets - margin.loan_principal - margin.interest_due
         equity.append(EquityPoint(trading_date=day.trading_date, equity=nav))
         positions = tuple(
             ValuedPosition(
@@ -298,11 +317,22 @@ def evaluate(
         accounts.append(AccountDay(
             trading_date=day.trading_date, cash=cash, positions=positions,
             receivables=receivables, market_value=market_value,
+            financing_enabled=rules.financing_enabled, total_assets=assets, equity=nav,
+            loan_principal=margin.loan_principal, interest_due=margin.interest_due, total_interest=margin.total_interest,
+            equity_ratio=nav / assets if assets > 0 else None, risk_status=margin.risk_status,
+            financing_mode=margin.mode, available_credit=margin.credit(marks) if rules.financing_enabled else Decimal(0),
         ))
         if index == len(dataset.days) - 1:
             if on_progress is not None:
                 on_progress(day.trading_date)
             break
+
+        if rules.financing_enabled and (margin.bankrupt or margin.risk_status == "FORCED_LIQUIDATION"):
+            orders = {}
+            financing_request = financing_mode = None
+            if on_progress is not None:
+                on_progress(day.trading_date)
+            continue
 
         snapshot = Snapshot(
             trading_date=day.trading_date,
@@ -323,6 +353,10 @@ def evaluate(
                 if row.in_universe and row.buyable and not row.suspended and asset in marks
             )),
             cash=cash,
+            financing_enabled=rules.financing_enabled, equity=nav, total_assets=assets,
+            loan_principal=margin.loan_principal, interest_due=margin.interest_due,
+            equity_ratio=nav / assets if assets > 0 else None, risk_status=margin.risk_status,
+            financing_mode=margin.mode, available_credit=margin.credit(marks) if rules.financing_enabled else Decimal(0),
             positions=tuple(
                 Position(asset_id=item.asset_id, shares=item.shares, sellable_shares=item.sellable_shares)
                 for item in positions
@@ -331,6 +365,12 @@ def evaluate(
         raw_decision = strategy.on_day(snapshot)
         try:
             decision = decision_adapter.validate_python(raw_decision)
+            if not rules.financing_enabled and (decision.financing is not None or decision.financing_mode is not None):
+                raise ValueError("financing instructions require a financing account")
+            if decision.financing is not None and hasattr(decision.financing, "amount") and decision.financing.amount != rules.money(decision.financing.amount):
+                raise ValueError("financing amount exceeds configured precision")
+            financing_request = decision.financing
+            financing_mode = decision.financing_mode
             orders = target_orders(decision, holdings, market, marks, nav, rules)
         except ValueError as error:
             raise StrategyDecisionError(str(error)) from error
@@ -350,6 +390,8 @@ def evaluate(
             net_return=equity[-1].equity / rules.initial_cash - 1,
             max_drawdown=drawdown,
             total_fees=rules.money(sum((trade.fee for trade in trades), Decimal(0))),
+            total_interest=margin.total_interest, final_debt=margin.loan_principal + margin.interest_due,
+            bankrupt=margin.bankrupt,
         ),
         equity=tuple(equity),
         trades=tuple(trades),
@@ -357,6 +399,7 @@ def evaluate(
         accounts=tuple(accounts),
         decisions=tuple(decisions),
         adjustments=tuple(ledger.adjustments),
+        financing=tuple(margin.events),
     )
 
 
@@ -374,8 +417,9 @@ def target_orders(
     if not isinstance(decision, Target):
         return {}
     weights = {weight.asset_id: weight.weight_bps for weight in decision.weights}
-    if len(weights) != len(decision.weights) or sum(weights.values()) > BASIS_POINTS:
-        raise ValueError("duplicate assets or total weight above 10,000 bps")
+    exposure_limit = rules.max_exposure_bps if rules.financing_enabled else BASIS_POINTS
+    if len(weights) != len(decision.weights) or sum(weights.values()) > exposure_limit:
+        raise ValueError("duplicate assets or total weight above configured exposure limit")
     orders = {asset: -shares for asset, shares in holdings.items()}
     for asset, weight in weights.items():
         row = market.get(asset)
@@ -425,7 +469,7 @@ def execute_order(
             shares, reason = capacity, "VOLUME_LIMIT"
     direction = 1 if buy else -1
     price = row.open * (BASIS_POINTS + direction * costs.slippage_bps) / BASIS_POINTS
-    if rules.execution_model == "next_open_cash_reserved" and (
+    if rules.execution_model in ("next_open_cash_reserved", "margin_next_open") and (
         (row.upper_limit is not None and price > row.upper_limit)
         or (row.lower_limit is not None and price < row.lower_limit)
     ):
