@@ -5,13 +5,14 @@ import { lazy, Suspense, useEffect, useState } from 'react'
 import { Link, useLocation, useOutletContext, useParams } from 'react-router-dom'
 import { api } from '../api'
 import type { Result, Run, Submission } from '../api'
-import { formatInteger, formatMoney, formatPercent, formatTime } from '../format'
+import { profitTone, formatInteger, formatMoney, formatPercent, formatTime } from '../format'
 import { catalogQuery, datasetQuery, isPending, resultPart, runQuery } from '../queries'
 import type { ValidationAccess } from '../session'
 import { Feedback, Loading, ScrollTable } from '../ui'
 import type { WorkspaceState } from './workspace'
 import { versionLabel } from './workspace'
 import { rememberRun } from './run-history'
+import { tradeLabel } from './financing'
 import { ResultReplay } from './result-replay'
 
 const EquityChart = lazy(() => import('./equity-chart'))
@@ -26,7 +27,7 @@ export default function RunPage() {
   return <RunView key={`${scope}:${runId}`} scope={scope} runId={runId} />
 }
 
-function RunView({ scope, runId }: { scope: string; runId: string }) {
+function RunView({ scope, runId }: Readonly<{ scope: string; runId: string }>) {
   const { t } = useLanguage()
   const location = useLocation()
   const incoming = location.state as { workspace?: WorkspaceState; submission?: Submission; historyPage?: number } | null
@@ -57,17 +58,17 @@ function RunView({ scope, runId }: { scope: string; runId: string }) {
       <header className="page-heading run-heading">
         <div className="run-title-line">
           <h1>{t("验证结果")}</h1>
-          {run.data && <span className={`badge status-${run.data.status.toLowerCase()}`} role="status">
+          {run.data && <output className={`badge status-${run.data.status.toLowerCase()}`}>
             <span className="status-dot" aria-hidden="true" />{t(statuses[run.data.status])}
-          </span>}
+          </output>}
         </div>
         {run.data && <div className="run-context"><strong>{submission?.name ?? t("策略版本")} · {submission ? versionLabel(submission) : run.data.submission_id}</strong>
           <span>{dataset && t(dataset.name)} <code>{run.data.dataset_id}</code></span><span>{t("规则")} <code>{run.data.rules_version}</code></span>
           {!workspace && submission && <Link className="text-link" to="/" state={{ selected: submission, scope }}>{t("在工作台选中此版本")}</Link>}</div>}
-        {detail.error && <Feedback error={detail.error} retry={() => void detail.refetch()} />}
+        {detail.error && <Feedback error={detail.error} retry={() => { detail.refetch() }} />}
       </header>
       {run.isPending && <Loading>{t("正在读取验证任务…")}</Loading>}
-      {run.isError && <Feedback error={run.error} retry={() => void run.refetch()} />}
+      {run.isError && <Feedback error={run.error} retry={() => { run.refetch() }} />}
       {run.data?.test_window && <p className="muted">{t(run.data.test_window === 'quick' ? '2 个月快速测试' : '一年完整测试')}</p>}
       {run.data?.status === 'SUCCEEDED' && <ResultDetails scope={scope} runId={runId} testWindow={run.data.test_window} />}
       {run.data && (
@@ -86,7 +87,7 @@ function RunView({ scope, runId }: { scope: string; runId: string }) {
               catch { setCopyStatus("复制失败，可选中上方 ID 手动复制") }
             }}><Copy size={16} aria-hidden="true" />{t("复制任务 ID")}</button>
           </div>
-          <p className="muted" role="status">{t(copyStatus)}</p>
+          <output className="muted">{t(copyStatus)}</output>
           <RunDiagnostics scope={scope} run={run.data} />
           {isPending(run.data) && !run.isError && <p className="muted">{t("最近读取")} {formatTime(new Date(run.dataUpdatedAt).toISOString())}</p>}
           {run.data.status === 'FAILED' && (
@@ -98,7 +99,7 @@ function RunView({ scope, runId }: { scope: string; runId: string }) {
   )
 }
 
-function ResultDetails({ scope, runId, testWindow }: { scope: string; runId: string; testWindow?: 'quick' | 'full' }) {
+function ResultDetails({ scope, runId, testWindow }: Readonly<{ scope: string; runId: string; testWindow?: 'quick' | 'full' }>) {
   const { t } = useLanguage()
   const auth = scope !== 'demo'
   const [page, setPage] = useState(0)
@@ -118,10 +119,10 @@ function ResultDetails({ scope, runId, testWindow }: { scope: string; runId: str
       <section className="result-metrics" aria-labelledby="metrics-title">
         <h2 id="metrics-title">{t("策略表现")}</h2>
         {metrics.isPending && <Loading>{t("正在读取指标…")}</Loading>}
-        {metrics.isError && <Feedback error={metrics.error} retry={() => void metrics.refetch()} />}
+        {metrics.isError && <Feedback error={metrics.error} retry={() => { metrics.refetch() }} />}
         {metrics.data && (
           <dl className="metrics">
-            <div className="primary-metric"><dt>{t("净收益率")}</dt><dd className={Number(metrics.data.net_return) > 0 ? 'metric-positive' : Number(metrics.data.net_return) < 0 ? 'metric-negative' : undefined}>
+            <div className="primary-metric"><dt>{t("净收益率")}</dt><dd className={profitTone(Number(metrics.data.net_return))}>
               {Number(metrics.data.net_return) > 0 && '+'}{formatPercent(metrics.data.net_return)}
             </dd></div>
             <div><dt aria-describedby="drawdown-note">{t("最大回撤")}</dt><dd>{formatPercent(metrics.data.max_drawdown)}</dd></div>
@@ -135,7 +136,7 @@ function ResultDetails({ scope, runId, testWindow }: { scope: string; runId: str
       <section className="panel chart-panel" aria-labelledby="equity-title">
         <div className="panel-heading"><TrendingUp size={18} aria-hidden="true" /><h2 id="equity-title">{t("净值曲线")}</h2></div>
         {equity.isPending && <Loading>{t("正在读取净值…")}</Loading>}
-        {equity.isError && <Feedback error={equity.error} retry={() => void equity.refetch()} />}
+        {equity.isError && <Feedback error={equity.error} retry={() => { equity.refetch() }} />}
         {equity.data && (equity.data.length ? <EquityRange points={equity.data} /> : <p className="empty">{t("本次验证暂无净值记录。")}</p>)}
       </section>
       <section className="panel trade-panel" aria-labelledby="trades-title">
@@ -143,7 +144,7 @@ function ResultDetails({ scope, runId, testWindow }: { scope: string; runId: str
           <h2 id="trades-title">{t("成交明细")}</h2>{total !== undefined && <p>{t("共")} {formatInteger(total)} {t("笔")}</p>}
         </div>
         {trades.isPending && <Loading>{t("正在读取第")} {page + 1} {t("页…")}</Loading>}
-        {trades.isError && <Feedback error={trades.error} retry={() => void trades.refetch()} />}
+        {trades.isError && <Feedback error={trades.error} retry={() => { trades.refetch() }} />}
         {trades.data?.total === 0 && <p className="empty">{t("本次验证无成交。")}</p>}
         {trades.data && trades.data.total > 0 && trades.data.items.length === 0 && <p className="empty">{t("此页暂无成交。")}</p>}
         {!!trades.data?.items.length && (
@@ -154,7 +155,7 @@ function ResultDetails({ scope, runId, testWindow }: { scope: string; runId: str
               <tbody>{trades.data.items.map((trade, index) => (
                 <tr key={trades.data.offset + index}>
                   <td><time dateTime={trade.trading_date}>{trade.trading_date}</time></td>
-                  <td><code>{trade.asset_id}</code></td><td>{trade.source === 'RISK_CONTROL' ? t('系统强平') : trade.side === 'BUY' ? t("买入") : t("卖出")}</td>
+                  <td><code>{trade.asset_id}</code></td><td>{t(tradeLabel(trade))}</td>
                   <td className="numeric">{formatInteger(trade.shares)}</td>
                   <td className="numeric">{formatMoney(trade.price)}</td>
                   <td className="numeric">{formatMoney(trade.fee)}</td>
@@ -176,10 +177,10 @@ function ResultDetails({ scope, runId, testWindow }: { scope: string; runId: str
   )
 }
 
-function EquityRange({ points }: { points: Result['equity'] }) {
+function EquityRange({ points }: Readonly<{ points: Result['equity'] }>) {
   const { t } = useLanguage()
   const first = points[0].trading_date
-  const last = points[points.length - 1].trading_date
+  const last = points.at(-1)!.trading_date
   const [start, setStart] = useState('')
   const [end, setEnd] = useState('')
   const [showAll, setShowAll] = useState(false)
@@ -212,7 +213,7 @@ function EquityRange({ points }: { points: Result['equity'] }) {
   )
 }
 
-function RunDiagnostics({ scope, run }: { scope: string; run: Run }) {
+function RunDiagnostics({ scope, run }: Readonly<{ scope: string; run: Run }>) {
   const { t } = useLanguage()
   const [expanded, setExpanded] = useState(false)
   const [offset, setOffset] = useState(0)
@@ -228,12 +229,12 @@ function RunDiagnostics({ scope, run }: { scope: string; run: Run }) {
     <div className="row-actions"><a className="text-link" href={`/api/v1/runs/${run.id}/logs`} download>{t("下载执行日志")}</a>
       {run.status === 'SUCCEEDED' && <a className="text-link" href={`/api/v1/runs/${run.id}/result/download`} download>{t("下载完整结果")}</a>}</div>
     {attempts.isFetching && <Loading>{t("正在读取尝试记录…")}</Loading>}
-    {attempts.error && <Feedback error={attempts.error} retry={() => void attempts.refetch()} />}
+    {attempts.error && <Feedback error={attempts.error} retry={() => { attempts.refetch() }} />}
     {attempts.data?.map(a => <p key={a.number}>{t("尝试")} {a.number} · {a.status} {a.error && t(a.error.message)}</p>)}
-    {shortfalls.error && <Feedback error={shortfalls.error} retry={() => void shortfalls.refetch()} />}
+    {shortfalls.error && <Feedback error={shortfalls.error} retry={() => { shortfalls.refetch() }} />}
     {shortfalls.data && <><h3>{t("未成交委托")}</h3>
       {shortfalls.data.length === 0 && <p className="muted">{t("当前页没有记录。")}</p>}
-      {shortfalls.data.map((v, i) => <p key={i}>{v.trading_date} · {v.asset_id} · {v.shares} {t("股 ·")} {v.reason}</p>)}
+      {shortfalls.data.map(v => <p key={`${v.trading_date}:${v.asset_id}:${v.side}:${v.reason}`}>{v.trading_date} · {v.asset_id} · {v.shares} {t("股 ·")} {v.reason}</p>)}
       {(offset > 0 || shortfalls.data.length === 50) && <div className="row-actions">
         <button className="button" disabled={!offset} onClick={() => setOffset(offset - 50)}>{t("上一页")}</button>
         <button className="button" disabled={shortfalls.data.length < 50} onClick={() => setOffset(offset + 50)}>{t("下一页")}</button></div>}

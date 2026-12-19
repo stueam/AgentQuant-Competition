@@ -5,7 +5,7 @@ import { api } from '../api'
 import { formatTime } from '../format'
 import { Feedback } from '../ui'
 
-export function DownloadLink({ kind, id, csrf }: { kind: 'dataset' | 'strategy' | 'report_attachment'; id: string; csrf: string }) {
+export function DownloadLink({ kind, id, csrf }: Readonly<{ kind: 'dataset' | 'strategy' | 'report_attachment'; id: string; csrf: string }>) {
   const { t } = useLanguage()
   const link = useMutation({ mutationFn: () => api.downloadLink({ kind, id }, csrf), gcTime: 0 })
   return <div className="grid justify-items-start gap-2">

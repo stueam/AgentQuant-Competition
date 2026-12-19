@@ -27,9 +27,9 @@ export function useCompetition(enabled = true) {
     const remaining = Date.parse(deadline) - Date.parse(snapshot.state.server_time)
       - (performance.now() - snapshot.receivedAt)
     const timer = window.setTimeout(() => {
-      if (remaining > 2_147_000_000) { void refetch(); return }
+      if (remaining > 2_147_000_000) { refetch(); return }
       setCrossed(snapshot)
-      void refetch()
+      refetch()
     }, Math.min(2_147_000_000, Math.max(0, remaining)))
     return () => window.clearTimeout(timer)
   }, [enabled, snapshot, query.isError, refetch])
@@ -42,13 +42,13 @@ export function useCompetition(enabled = true) {
   return { query, state, open }
 }
 
-export function CompetitionStatus({ competition, demo }: { competition: ReturnType<typeof useCompetition>; demo?: boolean }) {
+export function CompetitionStatus({ competition, demo }: Readonly<{ competition: ReturnType<typeof useCompetition>; demo?: boolean }>) {
   const { t } = useLanguage()
   const { state, query, open } = competition
   if (demo) return <p className="demo-context"><FlaskConical size={15} aria-hidden="true" />{t("匿名演示")}</p>
   return <>
     {state && <span className="phase-badge"><span className="status-dot" />{t(phases[state.phase])}</span>}
-    {state?.phase === 'validation' && !open && !query.isError && <p role="status">{t("正在核实截止状态")}</p>}
-    {query.isError && <Feedback error={query.error} retry={() => void query.refetch()} />}
+    {state?.phase === 'validation' && !open && !query.isError && <output>{t("正在核实截止状态")}</output>}
+    {query.isError && <Feedback error={query.error} retry={() => { query.refetch() }} />}
   </>
 }

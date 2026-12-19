@@ -1,12 +1,130 @@
 import { useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { TrendingDown, TrendingUp } from 'lucide-react'
 import type { ReplayMarket, Result } from '../api'
-import { formatDecimal, formatInteger } from '../format'
+import { formatDecimal, formatInteger, signPrefix } from '../format'
 import { useLanguage } from '../i18n'
 import { useReplayPalette } from './replay-chart'
 import { riskLabels } from './financing'
 
-export function ReplayStage({ market, result, asset, cursor, frameStart, equityByDate, priceExtent, positionAt, reducedMotion }: {
+type Palette = NonNullable<ReturnType<typeof useReplayPalette>>
+type Frame = ReturnType<typeof chartFrame>
+type Quote = ReplayMarket['days'][number]['quotes'][number]
+
+function chartFrame(width: number, height: number, playing: boolean, position: number, last: number,
+  priceExtent: { min: number; max: number }) {
+  const current = Math.floor(position)
+  const padding = 16
+  const plotWidth = width - 2 * padding
+  const end = playing ? Math.min(last, Math.ceil(position)) : current
+  const gap = plotWidth / (playing ? 42 : Math.max(end, 1))
+  const left = playing ? position - (width / 2 - padding) / gap : 0
+  const first = Math.max(0, Math.floor(left) - 1)
+  const x = (index: number) => !playing && end === 0 ? width / 2 : padding + (index - left) * gap
+  const y = (value: number) => 14 + (priceExtent.max - value) / (priceExtent.max - priceExtent.min) * (height - 44)
+  return { width, height, playing, position, current, padding, plotWidth, first, end, gap, x, y }
+}
+
+function drawGrid(ctx: CanvasRenderingContext2D, palette: Palette, frame: Frame) {
+  const { width, height, padding, plotWidth, playing, current, gap, x } = frame
+  const guideX = x(current)
+
+  ctx.strokeStyle = palette.grid
+  ctx.lineWidth = 1
+  for (let i = 1; i <= 3; i++) {
+    const level = 14 + (height - 44) * i / 4
+    ctx.beginPath()
+    ctx.moveTo(padding, level)
+    ctx.lineTo(width - padding, level)
+    ctx.stroke()
+  }
+
+  ctx.save()
+  ctx.beginPath()
+  ctx.rect(playing ? padding : 0, 0, playing ? plotWidth : width, height - 22)
+  ctx.clip()
+  ctx.fillStyle = palette.cursor
+  ctx.globalAlpha = .1
+  ctx.beginPath()
+  const highlightWidth = Math.min(22, gap)
+  ctx.rect(guideX - highlightWidth / 2, 6, highlightWidth, height - 30)
+  ctx.fill()
+  ctx.globalAlpha = 1
+  ctx.setLineDash([4, 5])
+  ctx.strokeStyle = palette.cursor
+  ctx.beginPath()
+  ctx.moveTo(guideX, 6)
+  ctx.lineTo(guideX, height - 24)
+  ctx.stroke()
+  ctx.setLineDash([])
+}
+
+function drawPriceLine(ctx: CanvasRenderingContext2D, color: string, previous: { x: number; y: number } | undefined,
+  px: number, closeY: number, growth: number, pointRadius: number) {
+  ctx.strokeStyle = color
+  ctx.lineWidth = 1.5
+  const tipX = previous ? previous.x + (px - previous.x) * growth : px
+  const tipY = previous ? previous.y + (closeY - previous.y) * growth : closeY
+  if (previous) {
+    ctx.beginPath()
+    ctx.moveTo(previous.x, previous.y)
+    ctx.lineTo(tipX, tipY)
+    ctx.stroke()
+  }
+  const radius = (pointRadius || (previous ? 0 : 1)) * growth
+  if (radius > 0) {
+    ctx.fillStyle = color
+    ctx.beginPath()
+    ctx.arc(tipX, tipY, radius, 0, Math.PI * 2)
+    ctx.fill()
+  }
+}
+
+function drawPrices(ctx: CanvasRenderingContext2D, palette: Palette, frame: Frame,
+  fullQuotes: boolean, quotes: (Quote | undefined)[]) {
+  const { playing, position, first, end, gap, x, y } = frame
+  // On dense overviews the closing-price line is readable at widths
+  // where individual candle bodies would overlap.
+  const showCandles = fullQuotes && gap >= 3
+  const pointRadius = gap >= 6 ? 2.5 : 0
+  const candleWidth = Math.min(20, gap * .8)
+  let previous: { x: number; y: number } | undefined
+  for (let index = first; index <= end; index++) {
+    const quote = quotes[index]
+    if (!quote || quote.suspended || quote.close == null) {
+      previous = undefined
+      continue
+    }
+    const px = x(index)
+    const closeY = y(Number(quote.close))
+    const growth = playing ? Math.min(1, position - index + 1) : 1
+    if (showCandles && quote.open != null) {
+      const openY = y(Number(quote.open))
+      const tipY = openY + (closeY - openY) * growth
+      ctx.fillStyle = Number(quote.close) >= Number(quote.open) ? palette.buy : palette.sell
+      ctx.fillRect(px - candleWidth / 2, Math.min(openY, tipY), candleWidth, Math.max(1, Math.abs(tipY - openY)))
+    } else {
+      drawPriceLine(ctx, palette.price, previous, px, closeY, growth, pointRadius)
+    }
+    previous = { x: px, y: closeY }
+  }
+}
+
+function drawMarkers(ctx: CanvasRenderingContext2D, palette: Palette, frame: Frame,
+  market: ReplayMarket, tradesByDay: Map<string, Result['trades']>) {
+  const { gap, first, current, x, y } = frame
+  const markerRadius = Math.max(1.5, Math.min(4, gap * .34))
+  for (let index = first; index <= current; index++) {
+    for (const trade of tradesByDay.get(market.days[index].trading_date) ?? []) {
+      ctx.strokeStyle = trade.side === 'BUY' ? palette.buy : palette.sell
+      ctx.lineWidth = 1.5
+      ctx.beginPath()
+      ctx.arc(x(index), y(Number(trade.price)), markerRadius, 0, Math.PI * 2)
+      ctx.stroke()
+    }
+  }
+}
+
+export function ReplayStage({ market, result, asset, cursor, frameStart, equityByDate, priceExtent, positionAt, reducedMotion }: Readonly<{
   market: ReplayMarket
   result: Result
   asset?: string
@@ -16,7 +134,7 @@ export function ReplayStage({ market, result, asset, cursor, frameStart, equityB
   priceExtent: { min: number; max: number }
   positionAt?: (now: number) => number
   reducedMotion: boolean
-}) {
+}>) {
   const { t } = useLanguage()
   const overviewCanvas = useRef<HTMLCanvasElement>(null)
   const playbackCanvas = useRef<HTMLCanvasElement>(null)
@@ -80,97 +198,11 @@ export function ReplayStage({ market, result, asset, cursor, frameStart, equityB
         drawnDay = current
         setVisibleDay(current)
       }
-      const padding = 16
-      const plotWidth = width - 2 * padding
-      const end = playing ? Math.min(last, Math.ceil(position)) : current
-      const gap = plotWidth / (playing ? 42 : Math.max(end, 1))
-      const left = playing ? position - (width / 2 - padding) / gap : 0
-      const first = Math.max(0, Math.floor(left) - 1)
-      const x = (index: number) => !playing && end === 0 ? width / 2 : padding + (index - left) * gap
-      const y = (value: number) => 14 + (priceExtent.max - value) / (priceExtent.max - priceExtent.min) * (height - 44)
-      const guideX = x(current)
-
-      ctx.strokeStyle = palette.grid
-      ctx.lineWidth = 1
-      for (let i = 1; i <= 3; i++) {
-        const level = 14 + (height - 44) * i / 4
-        ctx.beginPath()
-        ctx.moveTo(padding, level)
-        ctx.lineTo(width - padding, level)
-        ctx.stroke()
-      }
-
-      ctx.save()
-      ctx.beginPath()
-      ctx.rect(playing ? padding : 0, 0, playing ? plotWidth : width, height - 22)
-      ctx.clip()
-      ctx.fillStyle = palette.cursor
-      ctx.globalAlpha = .1
-      ctx.beginPath()
-      const highlightWidth = Math.min(22, gap)
-      ctx.rect(guideX - highlightWidth / 2, 6, highlightWidth, height - 30)
-      ctx.fill()
-      ctx.globalAlpha = 1
-      ctx.setLineDash([4, 5])
-      ctx.strokeStyle = palette.cursor
-      ctx.beginPath()
-      ctx.moveTo(guideX, 6)
-      ctx.lineTo(guideX, height - 24)
-      ctx.stroke()
-      ctx.setLineDash([])
-
-      // On dense overviews the closing-price line is readable at widths
-      // where individual candle bodies would overlap.
-      const showCandles = market.full_quotes && gap >= 3
-      const pointRadius = gap >= 6 ? 2.5 : 0
-      const candleWidth = Math.min(20, gap * .8)
-      let previous: { x: number; y: number } | undefined
-      for (let index = first; index <= end; index++) {
-        const quote = quotes[index]
-        if (!quote || quote.suspended || quote.close == null) {
-          previous = undefined
-          continue
-        }
-        const px = x(index)
-        const closeY = y(Number(quote.close))
-        const growth = playing ? Math.min(1, position - index + 1) : 1
-        if (showCandles && quote.open != null) {
-          const openY = y(Number(quote.open))
-          const tipY = openY + (closeY - openY) * growth
-          ctx.fillStyle = Number(quote.close) >= Number(quote.open) ? palette.buy : palette.sell
-          ctx.fillRect(px - candleWidth / 2, Math.min(openY, tipY), candleWidth, Math.max(1, Math.abs(tipY - openY)))
-        } else {
-          ctx.strokeStyle = palette.price
-          ctx.lineWidth = 1.5
-          const tipX = previous ? previous.x + (px - previous.x) * growth : px
-          const tipY = previous ? previous.y + (closeY - previous.y) * growth : closeY
-          if (previous) {
-            ctx.beginPath()
-            ctx.moveTo(previous.x, previous.y)
-            ctx.lineTo(tipX, tipY)
-            ctx.stroke()
-          }
-          const radius = (pointRadius || (previous ? 0 : 1)) * growth
-          if (radius > 0) {
-            ctx.fillStyle = palette.price
-            ctx.beginPath()
-            ctx.arc(tipX, tipY, radius, 0, Math.PI * 2)
-            ctx.fill()
-          }
-        }
-        previous = { x: px, y: closeY }
-      }
-
-      const markerRadius = Math.max(1.5, Math.min(4, gap * .34))
-      for (let index = first; index <= current; index++) {
-        for (const trade of tradesByDay.get(market.days[index].trading_date) ?? []) {
-          ctx.strokeStyle = trade.side === 'BUY' ? palette.buy : palette.sell
-          ctx.lineWidth = 1.5
-          ctx.beginPath()
-          ctx.arc(x(index), y(Number(trade.price)), markerRadius, 0, Math.PI * 2)
-          ctx.stroke()
-        }
-      }
+      const frame = chartFrame(width, height, playing, position, last, priceExtent)
+      drawGrid(ctx, palette, frame)
+      drawPrices(ctx, palette, frame, market.full_quotes, quotes)
+      drawMarkers(ctx, palette, frame, market, tradesByDay)
+      const { padding, end } = frame
       ctx.restore()
       ctx.fillStyle = palette.axis
       ctx.font = '13px ui-monospace, monospace'
@@ -224,7 +256,7 @@ export function ReplayStage({ market, result, asset, cursor, frameStart, equityB
       {!buys.length && !sells.length && <span className="stage-hold">{t('无成交')}</span>}
     </div>
     <div className="stage-profit"><span>{t('账户累计盈亏（元）')}</span>
-      <strong data-testid="stage-profit" data-value={profit.toFixed(2)}>{profit > 0 ? '+' : profit < 0 ? '−' : ''}{formatDecimal(Math.abs(profit))}</strong>
+      <strong data-testid="stage-profit" data-value={profit.toFixed(2)}>{signPrefix(profit)}{formatDecimal(Math.abs(profit))}</strong>
       <span>{t('收益率 {0}%', formatDecimal(profit / initial * 100))}</span>
     </div>
     {account?.financing_enabled && <dl className="account-summary stage-financing" data-testid="stage-financing">
