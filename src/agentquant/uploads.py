@@ -141,6 +141,23 @@ async def put_content(upload_id: UUID, request: Request, current: Authenticated,
     return Response(status_code=204)
 
 
+def _member_path(item: zipfile.ZipInfo) -> PurePosixPath:
+    name = item.filename.removesuffix("/")
+    parts = name.split("/")
+    mode = stat.S_IFMT(item.external_attr >> 16)
+    allowed_mode = stat.S_IFDIR if item.is_dir() else stat.S_IFREG
+    if (
+        item.orig_filename != item.filename
+        or any(part in {"", ".", ".."} for part in parts)
+        or any(ord(char) < 32 or char in "\\:" for char in name)
+        or mode not in {0, allowed_mode}
+        or item.flag_bits & 1
+        or item.compress_type not in {zipfile.ZIP_STORED, zipfile.ZIP_DEFLATED}
+    ):
+        raise ValueError("unsupported archive member")
+    return PurePosixPath(name.casefold())
+
+
 def validate_archive(content: bytes, *, require_manifest: bool = False) -> None:
     try:
         with zipfile.ZipFile(io.BytesIO(content)) as archive:
@@ -150,20 +167,7 @@ def validate_archive(content: bytes, *, require_manifest: bool = False) -> None:
             paths: set[PurePosixPath] = set()
             files: set[PurePosixPath] = set()
             for item in members:
-                name = item.filename.removesuffix("/")
-                parts = name.split("/")
-                mode = stat.S_IFMT(item.external_attr >> 16)
-                allowed_mode = stat.S_IFDIR if item.is_dir() else stat.S_IFREG
-                if (
-                    item.orig_filename != item.filename
-                    or any(part in {"", ".", ".."} for part in parts)
-                    or any(ord(char) < 32 or char in "\\:" for char in name)
-                    or mode not in {0, allowed_mode}
-                    or item.flag_bits & 1
-                    or item.compress_type not in {zipfile.ZIP_STORED, zipfile.ZIP_DEFLATED}
-                ):
-                    raise ValueError("unsupported archive member")
-                path = PurePosixPath(name.casefold())
+                path = _member_path(item)
                 if path in paths:
                     raise ValueError("duplicate archive member")
                 paths.add(path)

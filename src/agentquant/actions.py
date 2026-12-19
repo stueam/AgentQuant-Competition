@@ -34,21 +34,27 @@ class CorporateAction(Contract):
         elif self.record_date is not None:
             raise ValueError("cash settlement uses the holdings on its effective_date")
         if self.kind == "share_change":
-            if self.share_multiplier == 1 or self.cash_per_share or self.net_cash_per_share is not None:
-                raise ValueError("share change requires a multiplier and no cash amounts")
-            if self.payment_date is not None:
-                raise ValueError("share change uses tradable_date, not payment_date")
-            if self.tradable_date is not None and self.tradable_date < self.effective_date:
-                raise ValueError("tradable_date must not precede effective_date")
-            if self.share_multiplier < 1 and self.tradable_date not in (None, self.effective_date):
-                raise ValueError("reverse splits with delayed tradability are unsupported")
+            self._check_share_change()
         else:
-            if self.share_multiplier != 1 or self.tradable_date is not None:
-                raise ValueError("cash events cannot contain share-change fields")
-            if self.payment_date is not None and self.payment_date < self.effective_date:
-                raise ValueError("payment_date must not precede effective_date")
-            if self.net_cash_per_share is not None and self.net_cash_per_share > self.cash_per_share:
-                raise ValueError("net cash must not exceed gross cash")
-            if self.kind == "cash_dividend" and self.cash_per_share == 0:
-                raise ValueError("cash dividend must be positive")
+            self._check_cash_event()
         return self
+
+    def _check_share_change(self) -> None:
+        if self.share_multiplier == 1 or self.cash_per_share or self.net_cash_per_share is not None:
+            raise ValueError("share change requires a multiplier and no cash amounts")
+        if self.payment_date is not None:
+            raise ValueError("share change uses tradable_date, not payment_date")
+        if self.tradable_date is not None and self.tradable_date < self.effective_date:
+            raise ValueError("tradable_date must not precede effective_date")
+        if self.share_multiplier < 1 and self.tradable_date not in (None, self.effective_date):
+            raise ValueError("reverse splits with delayed tradability are unsupported")
+
+    def _check_cash_event(self) -> None:
+        if self.share_multiplier != 1 or self.tradable_date is not None:
+            raise ValueError("cash events cannot contain share-change fields")
+        if self.payment_date is not None and self.payment_date < self.effective_date:
+            raise ValueError("payment_date must not precede effective_date")
+        if self.net_cash_per_share is not None and self.net_cash_per_share > self.cash_per_share:
+            raise ValueError("net cash must not exceed gross cash")
+        if self.kind == "cash_dividend" and self.cash_per_share == 0:
+            raise ValueError("cash dividend must be positive")
