@@ -48,6 +48,11 @@ for (const [role, pages] of Object.entries(groups)) {
       if (path === '/data') {
         await expect(page.getByRole('link', { name: '比赛规则（赛前稿）' })).toHaveAttribute('href', /\/entrants\/rules\.md$/)
         const strategy = page.getByRole('link', { name: /策略 ZIP 样例/ })
+        const financing = page.getByRole('link', { name: /自主融资策略样例/ })
+        await expect(financing).toHaveAttribute('download', 'agentquant-manual-financing-v1.zip')
+        const template = await page.request.get((await financing.getAttribute('href'))!)
+        expect(template.ok()).toBe(true)
+        expect((await template.body()).subarray(0, 2).toString()).toBe('PK')
         const trace = page.getByRole('link', { name: /样例 Trace/ })
         await expect(strategy).toHaveAttribute('download', 'agentquant-strategy-v1.zip')
         await expect(trace).toHaveAttribute('download', 'sample-trace.jsonl')
