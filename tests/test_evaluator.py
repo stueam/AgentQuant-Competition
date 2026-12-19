@@ -3,7 +3,7 @@ from decimal import Decimal
 import pytest
 
 from agentquant.demo import RULES, load_dataset
-from agentquant.evaluator import Dataset, MarketDataError, StrategyDecisionError, evaluate
+from agentquant.evaluator import Dataset, MarketDataError, StrategyDecisionError, evaluate, execute_order
 from agentquant.trading_rules import Rules
 from agentquant.sdk import Keep, StrategyContext, Target, Weight
 
@@ -105,3 +105,21 @@ def test_fee_schedule_is_selected_on_execution_date() -> None:
 def test_money_precision_controls_fee_rounding() -> None:
     rules = Rules.model_validate({**RULES.model_dump(), "money_decimals": 3, "rounding": "ROUND_DOWN"})
     assert rules.money(Decimal("0.0009")) == Decimal("0.000")
+
+
+@pytest.mark.parametrize("sellable, allow_odd, filled, reason", [
+    (None, True, 250, "INSUFFICIENT_SHARES"),
+    (150, True, 150, "INSUFFICIENT_SHARES"),
+    (150, False, 100, "LOT_SIZE"),
+    (50, False, 0, "LOT_SIZE"),
+    (0, True, 0, "INSUFFICIENT_SHARES"),
+])
+def test_sell_capacity_limits_available_shares_before_lot_rounding(sellable, allow_odd, filled, reason):
+    day = load_dataset("synthetic-v1").days[1]
+    rules = RULES.model_copy(update={"allow_odd_lot_sale": allow_odd})
+    trade, missed, actual_reason = execute_order(
+        day.trading_date, day.market[0], -300, Decimal(0), 250, rules, sellable=sellable,
+    )
+    assert (trade.shares if trade else 0) == filled
+    assert missed == filled - 300
+    assert actual_reason == reason
