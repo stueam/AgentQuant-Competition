@@ -8,7 +8,7 @@ import { Feedback } from '../ui'
 
 const roles = { participant: '参赛选手', organizer: '组织者', reviewer: '评委' }
 
-export function AccountControl({ user }: { user: Identity }) {
+export function AccountControl({ user }: Readonly<{ user: Identity }>) {
   const { t } = useLanguage()
   const client = useQueryClient()
   const navigate = useNavigate()

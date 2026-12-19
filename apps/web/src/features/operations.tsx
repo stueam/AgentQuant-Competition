@@ -17,11 +17,11 @@ export function Operations() {
   const data = status.data
   return <><header className="page-heading"><h1>{t("运行监控")}</h1></header>
     {status.isPending && <Loading>{t("正在读取队列…")}</Loading>}
-    {status.error && <Feedback error={status.error} retry={() => void status.refetch()} />}
+    {status.error && <Feedback error={status.error} retry={() => { status.refetch() }} />}
     {data && <dl className="metrics">{[[t("排队中"), data.queued], [t("运行中"), data.running], [t("已完成"), data.succeeded], [t("已失败"), data.failed]].map(([name, count]) =>
       <div key={name}><dt>{name}</dt><dd>{count}</dd></div>)}</dl>}
     <div className="workspace-grid"><section className="panel"><h2>{t("审计记录")}</h2>
-      {audit.isPending && <Loading>{t("正在读取审计记录…")}</Loading>}{audit.error && <Feedback error={audit.error} retry={() => void audit.refetch()} />}
+      {audit.isPending && <Loading>{t("正在读取审计记录…")}</Loading>}{audit.error && <Feedback error={audit.error} retry={() => { audit.refetch() }} />}
       {audit.data?.length === 0 && <p className="empty">{t("当前页没有审计记录。")}</p>}
       {audit.data?.map(e => <details key={e.id}><summary>{e.action} · {formatTime(e.created_at)}</summary>
         <dl className="metadata"><div><dt>{t("操作人")}</dt><dd>{e.actor_id}</dd></div><div><dt>{t("资源")}</dt><dd>{e.resource_id}</dd></div></dl><code>{e.detail}</code></details>)}

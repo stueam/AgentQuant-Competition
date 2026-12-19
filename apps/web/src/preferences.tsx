@@ -37,13 +37,13 @@ export function Preferences() {
   </>
 }
 
-function PreferenceMenu<T extends string>({ choices, icon, label, value, onChange }: {
+function PreferenceMenu<T extends string>({ choices, icon, label, value, onChange }: Readonly<{
   choices: { value: T; label: string; lang?: string }[]
   icon: ReactNode
   label: string
   value: T
   onChange: (choice: T) => void
-}) {
+}>) {
   const [open, setOpen] = useState(false)
   const menuId = useId()
   const root = useRef<HTMLDivElement>(null)

@@ -85,12 +85,12 @@ export function Workspace() {
 
   const workspace = (control: string): WorkspaceState => ({ scope, selected, dataset, testWindow, page, scroll: window.scrollY, control })
   function refreshStage(error: Error) {
-    if (error instanceof ApiError && error.code === 'VALIDATION_CLOSED') void competition.query.refetch()
+    if (error instanceof ApiError && error.code === 'VALIDATION_CLOSED') competition.query.refetch()
   }
   const save = useMutation({
     mutationFn: () => api.submit({ name: name.trim(), source: { kind: 'baseline', baseline_id: baseline } }, csrf),
     onSuccess: (submission) => {
-      void client.invalidateQueries({ queryKey: ['participant', scope, 'submissions'] })
+      client.invalidateQueries({ queryKey: ['participant', scope, 'submissions'] })
       if (!live.current) return
       choose(submission)
       setName('')
@@ -147,7 +147,7 @@ export function Workspace() {
         <h1>{t("策略验证")}</h1>
         {scope === 'demo' && <CompetitionStatus competition={competition} demo />}
       </header>
-      {competition.query.error && scope !== 'demo' && <Feedback error={competition.query.error} retry={() => void competition.query.refetch()} />}
+      {competition.query.error && scope !== 'demo' && <Feedback error={competition.query.error} retry={() => { competition.query.refetch() }} />}
       {competition.state && !competition.open && scope !== 'demo' && <p className="muted">{t("验证提交已截止")}</p>}
       <div className={hasVersions ? 'verification-grid' : 'workspace-start'}>
         {hasVersions && <section className="panel current-validation">
@@ -164,8 +164,8 @@ export function Workspace() {
             <SmokeTest key={selected.id} id={selected.id} scope={scope} csrf={csrf} open={competition.open} />
           </details>}
           {(scope === 'demo' ? catalog : teamDatasets).isPending && <Loading>{t("正在读取数据目录…")}</Loading>}
-          {scope === 'demo' && catalog.isError && <Feedback error={catalog.error} retry={() => void catalog.refetch()} />}
-          {teamDatasets.error && <Feedback error={teamDatasets.error} retry={() => void teamDatasets.refetch()} />}
+          {scope === 'demo' && catalog.isError && <Feedback error={catalog.error} retry={() => { catalog.refetch() }} />}
+          {teamDatasets.error && <Feedback error={teamDatasets.error} retry={() => { teamDatasets.refetch() }} />}
           <label className="dataset-label" htmlFor="dataset">{t("验证数据")}</label>
           <CatalogSelect id="dataset" label={t("验证数据")} entries={datasets} value={dataset}
             placeholder={t("暂无可用数据集")} disabled={start.isPending} showId
@@ -214,18 +214,18 @@ export function Workspace() {
             <label htmlFor="baseline">{t("内置策略")}</label>
             <CatalogSelect id="baseline" label={t("内置策略")} entries={catalog.data?.baselines} value={baseline}
               placeholder={t("暂无可选策略")} disabled={save.isPending} onChange={setBaseline} />
-            {scope !== 'demo' && catalog.error && <Feedback error={catalog.error} retry={() => void catalog.refetch()} />}
+            {scope !== 'demo' && catalog.error && <Feedback error={catalog.error} retry={() => { catalog.refetch() }} />}
             <label htmlFor="submission-name">{t("提交名称")}</label>
             <input id="submission-name" required maxLength={80} value={name}
               onChange={event => setName(event.target.value)} disabled={save.isPending} />
-            {save.isError && <><Feedback error={save.error} /><button type="button" className="button secondary" onClick={() => void submissions.refetch()}>{t("核对提交历史")}</button></>}
+            {save.isError && <><Feedback error={save.error} /><button type="button" className="button secondary" onClick={() => { submissions.refetch() }}>{t("核对提交历史")}</button></>}
             <button className="button secondary" disabled={!competition.open || !baseline || !name.trim() || save.isPending}>
               {save.isPending ? t("正在保存…") : t("保存提交")}
             </button>
           </form>}
           {save.isSuccess && <p className="success-message" role="status">{t("已保存 ·")} {versionLabel(save.data)}</p>}
           {submissions.isPending && <Loading>{t("正在读取提交记录…")}</Loading>}
-          {submissions.isError && <Feedback error={submissions.error} retry={() => void submissions.refetch()} />}
+          {submissions.isError && <Feedback error={submissions.error} retry={() => { submissions.refetch() }} />}
           {submissions.data?.length === 0 && <div className="empty history-empty">
             <FolderOpen size={24} aria-hidden="true" />
             <strong>{page ? t("没有更多提交") : t("暂无提交")}</strong>
@@ -273,7 +273,7 @@ export function Workspace() {
         </section>
         {recentId && <section className="panel recent-panel"><div className="panel-heading"><h2>{t("本机最近验证")}</h2></div>
           {recent.isPending && <Loading>{t("正在读取验证任务…")}</Loading>}
-          {recent.error && <Feedback error={recent.error} retry={() => void recent.refetch()} />}
+          {recent.error && <Feedback error={recent.error} retry={() => { recent.refetch() }} />}
           {recent.data && <div className="recent-summary">
             <strong>{t(datasets?.find(d => d.id === recent.data.dataset_id)?.name ?? recent.data.dataset_id)}</strong>
             <span className={`badge status-${recent.data.status.toLowerCase()}`}>{t(({ QUEUED: '排队中', RUNNING: '运行中', SUCCEEDED: '已完成', FAILED: '评测失败' })[recent.data.status])}</span>

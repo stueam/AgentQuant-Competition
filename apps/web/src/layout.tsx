@@ -19,7 +19,7 @@ const competitor: Item[] = [workspace, history, team, ['/final-submission', '最
 const staff: Item[] = [['/admin/competition', '赛事配置', Settings2], ['/admin/official-runs', '正式批次', Layers3], ['/admin/reports', '报告与分配', ListChecks], ['/admin/leaderboards', '榜单发布', ClipboardCheck], ['/admin/operations', '运行监控', Activity]]
 const review: Item = ['/reviews', '我的评审', NotebookPen]
 
-function Brand({ to }: { to: string }) {
+function Brand({ to }: Readonly<{ to: string }>) {
   return <Link to={to} className="brand"><img alt="" width="30" height="30" src="/agentquant.svg" />AgentQuant</Link>
 }
 

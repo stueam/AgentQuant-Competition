@@ -6,7 +6,7 @@ import { useLanguage } from '../i18n'
 import { useReplayPalette } from './replay-chart'
 import { riskLabels } from './financing'
 
-export function ReplayStage({ market, result, asset, cursor, frameStart, equityByDate, priceExtent, positionAt, reducedMotion }: {
+export function ReplayStage({ market, result, asset, cursor, frameStart, equityByDate, priceExtent, positionAt, reducedMotion }: Readonly<{
   market: ReplayMarket
   result: Result
   asset?: string
@@ -16,7 +16,7 @@ export function ReplayStage({ market, result, asset, cursor, frameStart, equityB
   priceExtent: { min: number; max: number }
   positionAt?: (now: number) => number
   reducedMotion: boolean
-}) {
+}>) {
   const { t } = useLanguage()
   const overviewCanvas = useRef<HTMLCanvasElement>(null)
   const playbackCanvas = useRef<HTMLCanvasElement>(null)

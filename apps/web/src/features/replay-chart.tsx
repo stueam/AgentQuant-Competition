@@ -61,11 +61,11 @@ export function Chart({
   option,
   label,
   height = 300,
-}: {
+}: Readonly<{
   option: EChartsCoreOption;
   label: string;
   height?: number;
-}) {
+}>) {
   const element = useRef<HTMLDivElement>(null);
   const instance = useRef<ReturnType<typeof echarts.init> | null>(null);
   useEffect(() => {

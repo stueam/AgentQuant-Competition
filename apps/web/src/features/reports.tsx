@@ -48,8 +48,8 @@ export function Reports() {
     <header className="page-heading"><h1>{t("我的报告")}</h1></header>
     <div className="workspace-grid"><section className="panel">
       <h2>{t("提交新版本")}</h2>
-      {competition.query.isError && <Feedback error={competition.query.error} retry={() => void competition.query.refetch()} />}
-      {receipt.isError && <Feedback error={receipt.error} retry={() => void receipt.refetch()} />}
+      {competition.query.isError && <Feedback error={competition.query.error} retry={() => { competition.query.refetch() }} />}
+      {receipt.isError && <Feedback error={receipt.error} retry={() => { receipt.refetch() }} />}
       {competition.query.isPending || (frozen && receipt.isPending) ? <Loading>{t("正在读取提交条件…")}</Loading> :
         !canSubmit && !competition.query.isError && !receipt.isError && <p className="muted">{phase === 'published' ? t("榜单已发布，报告已锁定。") : closed ? t("报告窗口已截止。") : t("取得冻结回执后可提交。")}
           {frozen && !closed && phase !== 'published' && <Link className="text-link" to="/final-submission"> {t("查看回执")}</Link>}</p>}
@@ -73,7 +73,7 @@ export function Reports() {
     <section className="panel final-panel">
       <h2>{t("报告历史")}</h2>
       {reports.isPending && <Loading>{t("正在读取报告…")}</Loading>}
-      {reports.error && <Feedback error={reports.error} retry={() => void reports.refetch()} />}
+      {reports.error && <Feedback error={reports.error} retry={() => { reports.refetch() }} />}
       {reports.data?.length === 0 && <p className="empty">{t("暂无报告。")}</p>}
       {reports.data?.map(report => <details key={report.id}>
         <summary>{report.title} · v{report.version} · {formatTime(report.created_at)}{t("（北京时间）")}</summary>
@@ -83,7 +83,7 @@ export function Reports() {
   </>
 }
 
-export function ReportAttachments({ ids, csrf }: { ids?: string[]; csrf: string }) {
+export function ReportAttachments({ ids, csrf }: Readonly<{ ids?: string[]; csrf: string }>) {
   const { t } = useLanguage()
   return <>{ids?.map((id, index) => <div key={id} className="dataset-row"><span>{t("附件")} {index + 1}</span><DownloadLink id={id} kind="report_attachment" csrf={csrf} /></div>)}</>
 }
@@ -98,7 +98,7 @@ export function Reviews() {
     <header className="page-heading"><h1>{assignmentId ? t("报告评分") : t("我的评审")}</h1>
       {assignmentId && <Link to="/reviews" className="text-link">{t("返回评审列表")}</Link>}</header>
     {assignments.isPending && <Loading>{t("正在读取分配…")}</Loading>}
-    {assignments.error && <Feedback error={assignments.error} retry={() => void assignments.refetch()} />}
+    {assignments.error && <Feedback error={assignments.error} retry={() => { assignments.refetch() }} />}
     {current && <ReviewForm key={current.id} assignment={current} csrf={csrf_token} refresh={() => assignments.refetch()} />}
     {assignmentId && assignments.isSuccess && !current && <p className="empty">{t("该评审任务不可访问。")}</p>}
     {!assignmentId && assignments.isSuccess && <section className="panel">
@@ -117,7 +117,7 @@ const rubric = {
 type Score = keyof typeof rubric
 const criteria = Object.keys(rubric) as Score[]
 
-function ReviewForm({ assignment, csrf, refresh }: { assignment: Assignment; csrf: string; refresh: () => Promise<unknown> }) {
+function ReviewForm({ assignment, csrf, refresh }: Readonly<{ assignment: Assignment; csrf: string; refresh: () => Promise<unknown> }>) {
   const { t } = useLanguage()
   const competition = useCompetition()
   const [scores, setScores] = useState<Partial<Record<Score, string>>>(() =>
@@ -147,7 +147,7 @@ function ReviewForm({ assignment, csrf, refresh }: { assignment: Assignment; csr
     <section className="panel submission-form">
       <h2>{locked ? t("评分已锁定") : t("填写评分")}</h2>
       {!complete && !locked && <p className="muted">{t("填写五项评分后可保存分数或提交。评语可单独暂存。")}</p>}
-      {competition.query.isError && <Feedback error={competition.query.error} retry={() => void competition.query.refetch()} />}
+      {competition.query.isError && <Feedback error={competition.query.error} retry={() => { competition.query.refetch() }} />}
       {criteria.map(key => <label key={key}>{t(rubric[key])} (0–100)
         <input type="number" min={0} max={100} step={1} value={locked ? assignment.review?.scores?.[key] ?? scores[key] ?? '' : scores[key] ?? ''}
           disabled={locked || save.isPending} onChange={event => setScores({ ...scores, [key]: event.target.value })} />

@@ -18,7 +18,7 @@ export function ValidationGate() {
   const demo = useQuery({ ...submissionsQuery('demo', 0, 1), enabled: session.data?.kind === 'anonymous' && allowsDemo })
 
   if (session.isPending) return <Loading>{t("正在读取会话…")}</Loading>
-  if (session.isError) return <Feedback error={session.error} retry={() => void session.refetch()} />
+  if (session.isError) return <Feedback error={session.error} retry={() => { session.refetch() }} />
 
   if (session.data.kind === 'authenticated') {
     const { id, role, team_id, csrf_token, captain } = session.data.identity
@@ -38,7 +38,7 @@ export function ValidationGate() {
       return <ValidationOutlet key="demo" access={{ scope: 'demo' }} />
     }
     if (demo.isError && !(demo.error instanceof ApiError && demo.error.code === 'LOGIN_REQUIRED')) {
-      return <Feedback error={demo.error} retry={() => void demo.refetch()} />
+      return <Feedback error={demo.error} retry={() => { demo.refetch() }} />
     }
     if (returnTo === '/') return <Navigate replace to="/competition" />
   }
@@ -52,12 +52,12 @@ export function ValidationGate() {
 
 export type ValidationContext = ValidationAccess & { workspace: { current: WorkspaceState | undefined } }
 
-function ValidationOutlet({ access }: { access: ValidationAccess }) {
+function ValidationOutlet({ access }: Readonly<{ access: ValidationAccess }>) {
   const workspace = useRef<WorkspaceState | undefined>(undefined)
   return <Outlet context={{ ...access, workspace } satisfies ValidationContext} />
 }
 
-function AccessNotice({ title, children }: { title: string; children: ReactNode }) {
+function AccessNotice({ title, children }: Readonly<{ title: string; children: ReactNode }>) {
   return (
     <section className="panel identity-panel">
       <div className="panel-heading"><h1 className="access-title">{title}</h1></div>

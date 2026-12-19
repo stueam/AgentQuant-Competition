@@ -14,7 +14,7 @@ type Props = {
   onChange: (value: string) => void
 }
 
-export function CatalogSelect({ id, label, entries, value, placeholder, disabled, showId, onChange }: Props) {
+export function CatalogSelect({ id, label, entries, value, placeholder, disabled, showId, onChange }: Readonly<Props>) {
   const { t } = useLanguage()
   return <Select.Root value={value} onValueChange={onChange} disabled={!entries?.length || disabled}>
     <Select.Trigger id={id} aria-label={label} className={'catalog-trigger' + (showId ? ' dataset-trigger' : '')}>

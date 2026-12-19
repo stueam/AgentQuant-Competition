@@ -18,7 +18,7 @@ export default function StrategyUpload() {
   return <UploadDialog onClose={selected => navigate('/', { replace: true, state: { selected, scope } })} />
 }
 
-export function UploadDialog({ onClose }: { onClose: (selected?: Submission) => void }) {
+export function UploadDialog({ onClose }: Readonly<{ onClose: (selected?: Submission) => void }>) {
   const { t } = useLanguage()
   const { scope, csrf } = useOutletContext<ValidationAccess>()
   const competition = useCompetition()
@@ -69,7 +69,7 @@ export function UploadDialog({ onClose }: { onClose: (selected?: Submission) => 
     onSuccess: state => { client.setQueryData(['participant', scope, 'upload', state.id], state); setRecover(false) },
     onError: error => {
       setRecover(true)
-      if (error instanceof ApiError && error.code === 'VALIDATION_CLOSED') void competition.query.refetch()
+      if (error instanceof ApiError && error.code === 'VALIDATION_CLOSED') competition.query.refetch()
     },
   })
   const save = useMutation({
@@ -79,7 +79,7 @@ export function UploadDialog({ onClose }: { onClose: (selected?: Submission) => 
       return client.invalidateQueries({ queryKey: ['participant', scope, 'submissions'] })
     },
     onError: error => {
-      if (error instanceof ApiError && error.code === 'VALIDATION_CLOSED') void competition.query.refetch()
+      if (error instanceof ApiError && error.code === 'VALIDATION_CLOSED') competition.query.refetch()
     },
   })
 
@@ -102,7 +102,7 @@ export function UploadDialog({ onClose }: { onClose: (selected?: Submission) => 
       onCancel={event => { event.preventDefault(); if (!transfer.isPending && !save.isPending) onClose(save.data) }}>
       <header className="dialog-heading"><h2 id="upload-title">{t("上传策略 ZIP")}</h2>
         <button type="button" className="pref-button" aria-label={t("关闭")} disabled={transfer.isPending || save.isPending} onClick={() => onClose(save.data)}><X size={18} /></button></header>
-      {competition.query.error && <Feedback error={competition.query.error} retry={() => void competition.query.refetch()} />}
+      {competition.query.error && <Feedback error={competition.query.error} retry={() => { competition.query.refetch() }} />}
       {competition.state && !competition.open && <p role="status">{t("验证提交已截止")}</p>}
       <section className="submission-form upload-form" onDragOver={event => event.preventDefault()}
         onDrop={event => { event.preventDefault(); pick(event.dataTransfer.files[0]) }}>
@@ -114,7 +114,7 @@ export function UploadDialog({ onClose }: { onClose: (selected?: Submission) => 
           onChange={event => pick(event.target.files?.[0])} />
         {issue && <p className="feedback" role="alert">{t(issue)}</p>}
         {file && <p>{file.name} · {file.size} {t("字节")}</p>}
-        {status.isError && <Feedback error={status.error} retry={() => void status.refetch()} />}
+        {status.isError && <Feedback error={status.error} retry={() => { status.refetch() }} />}
         {id && <div className="row-actions"><span>{t("服务端登记")}</span><code>{id}</code>
           <button type="button" className="button" disabled={transfer.isPending || save.isPending} onClick={() => {
             writeLocal(storage, null); setTicket(null); pick()
