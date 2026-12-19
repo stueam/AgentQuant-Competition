@@ -75,20 +75,20 @@ export default function FinalSubmission() {
         <Link to="/" className="text-link">{t("返回策略验证")}</Link>
         <h1>{t("最终提交与回执")}</h1>
       </header>
-      {competition.query.error && <Feedback error={competition.query.error} retry={() => void competition.query.refetch()} />}
+      {competition.query.error && <Feedback error={competition.query.error} retry={() => { competition.query.refetch() }} />}
       <div className={captain && (!cutoff || candidate) ? 'workspace-grid' : 'read-only-selection'}>
       <section className="panel">
         <h2>{t("当前生效版本")}</h2>
         {competition.state?.settings && <p className="muted">{t("验证截止 · 北京时间")} · {formatTime(competition.state.settings.validation_deadline)}</p>}
         {selection.isPending && <Loading>{t("正在读取最终选择…")}</Loading>}
-        {selection.isError && <Feedback error={selection.error} retry={() => void selection.refetch()} />}
+        {selection.isError && <Feedback error={selection.error} retry={() => { selection.refetch() }} />}
         {selection.isSuccess && <p><Version item={current} fallback={selection.data?.submission_id} />{selection.data && <> {t("· 修订")} {revision}</>}</p>}
         {save.isSuccess && <p className="success-message" role="status">{t("最终版本已更新。")}</p>}
         {!captain && !cutoff && <p className="muted">{t("由队长确认最终版本。")}</p>}
       </section>
       {captain && (!cutoff || candidate) && <section className="panel final-panel">
         <h2>{t("待确认版本")}</h2>
-        {submissions.isError && <Feedback error={submissions.error} retry={() => void submissions.refetch()} />}
+        {submissions.isError && <Feedback error={submissions.error} retry={() => { submissions.refetch() }} />}
         <label htmlFor="final-candidate">{t("提交版本")}</label>
         <select id="final-candidate" value={candidateId} onChange={event => { setCandidate(event.target.value); save.reset() }} disabled={!captain || !competition.open}>
           <option value="">{t("选择版本")}</option>
@@ -110,7 +110,7 @@ export default function FinalSubmission() {
         <section className="panel final-panel">
           <h2>{t("冻结回执")}</h2>
           {receipt.isPending && <Loading>{t("正在读取回执…")}</Loading>}
-          {receipt.isError && <Feedback error={receipt.error} retry={() => void receipt.refetch()} />}
+          {receipt.isError && <Feedback error={receipt.error} retry={() => { receipt.refetch() }} />}
           {receipt.data === null && <p className="empty">{phase === 'awaiting_freeze' ? t("等待冻结") : t("本队无冻结记录")}</p>}
           {receipt.data && <dl className="metadata">
             <div><dt>{t("冻结版本")}</dt><dd><Version item={submissions.data?.find(item => item.id === receipt.data?.submission_id)} fallback={receipt.data.submission_id} /></dd></div>
@@ -143,7 +143,7 @@ export default function FinalSubmission() {
   )
 }
 
-function Version({ item, fallback }: { item?: Submission; fallback?: string }) {
+function Version({ item, fallback }: Readonly<{ item?: Submission; fallback?: string }>) {
   const { t } = useLanguage()
   if (item) return <><strong>{item.name} · {versionLabel(item)}</strong>{item.artifact_sha256 && <span className="digest">SHA-256 <code>{item.artifact_sha256}</code></span>}</>
   return fallback ? <code>{fallback}</code> : <>{t("尚未选择")}</>

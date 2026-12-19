@@ -74,7 +74,7 @@ export function OfficialBatches() {
           <button className="button secondary">{t("打开已知批次")}</button>
         </form>
       </section><section className="panel submission-form"><h2>{t("创建或恢复")}</h2>
-        {competition.query.isError && <Feedback error={competition.query.error} retry={() => void competition.query.refetch()} />}
+        {competition.query.isError && <Feedback error={competition.query.error} retry={() => { competition.query.refetch() }} />}
         {phase && <p className="muted">{canCreate ? t("恢复已有的初始批次。首次执行时，将按冻结记录创建正式任务。") : t("冻结完成且正式数据就绪后可创建批次。")}</p>}
         {canCreate && <button className="button primary" disabled={create.isPending}
           onClick={() => { if (window.confirm(t("取回已有批次。若没有批次且条件满足，此操作会立即创建一个正式批次。"))) create.mutate() }}> {t("创建或恢复正式批次")} </button>}
@@ -118,7 +118,7 @@ export function OfficialBatch() {
     <>
       <header className="page-heading"><h1>{t("正式批次详情")}</h1></header>
       {batch.isPending && <Loading>{t("正在读取正式批次…")}</Loading>}
-      {batch.isError && <Feedback error={batch.error} retry={() => void batch.refetch()} />}
+      {batch.isError && <Feedback error={batch.error} retry={() => { batch.refetch() }} />}
       {batch.data && <section className="panel">
         <h2>{t("批次与任务")}</h2>
         {batch.data.supersedes && <p>{t("修订自")} <Link className="text-link" to={'/admin/official-runs/' + batch.data.supersedes}>{batch.data.supersedes}</Link> · {batch.data.reason}</p>}
@@ -169,7 +169,7 @@ export function OfficialBatch() {
         {resultId && <section>
           <h2>{t("正式结果")}</h2><p><code>{resultId}</code></p>
           {result.isPending && <Loading>{t("正在读取正式结果…")}</Loading>}
-          {result.error && <Feedback error={result.error} retry={() => void result.refetch()} />}
+          {result.error && <Feedback error={result.error} retry={() => { result.refetch() }} />}
           {result.data && <p>{t("净收益率")} {formatPercent(result.data.metrics.net_return)} {t("· 最大回撤")} {formatPercent(result.data.metrics.max_drawdown)} · {result.data.trades.length} {t("笔成交")}</p>}
           {result.data && <ResultReplay key={resultId} scope={`admin:${id}`} runId={resultId} officialResult={result.data} />}
         </section>}
@@ -192,7 +192,7 @@ export function AdminReports() {
       <header className="page-heading"><h1>{t("报告与评委分配")}</h1></header>
       <section className="panel assignment-panel">
         {reports.isPending && <Loading>{t("正在读取报告…")}</Loading>}
-        {reports.error && <Feedback error={reports.error} retry={() => void reports.refetch()} />}
+        {reports.error && <Feedback error={reports.error} retry={() => { reports.refetch() }} />}
         {reports.data?.length === 0 && <p className="empty">{t("暂无报告。")}</p>}
         {!!reports.data?.length && <form className="submission-form" onSubmit={event => {
           event.preventDefault()
@@ -245,7 +245,7 @@ export function AdminLeaderboards() {
       }
       return api.publishLeaderboard(id, csrf_token)
     },
-    onSuccess: value => { setSnapshot(value); confirmed.current?.close(); void competition.query.refetch() },
+    onSuccess: value => { setSnapshot(value); confirmed.current?.close(); competition.query.refetch() },
     onError: error => {
       if (error instanceof ApiError && (error.code === 'LEADERBOARD_STALE' || (error.code && blockers[error.code]))) {
         setStale(true)
@@ -264,7 +264,7 @@ export function AdminLeaderboards() {
       <header className="page-heading"><h1>{t("榜单预览与发布")}</h1></header>
       <section className="panel">
         {published && <Link to="/leaderboard" className="text-link">{t("查看已发布榜单")}</Link>}
-        {competition.query.isError && <Feedback error={competition.query.error} retry={() => void competition.query.refetch()} />}
+        {competition.query.isError && <Feedback error={competition.query.error} retry={() => { competition.query.refetch() }} />}
         {!snapshot && !published && competition.state && <div className="panel-heading"><div><h2>{t("待生成预览")}</h2><p>{canPreview ? t("按各队最新报告、评审和正式尝试生成排名。") : t("正式批次创建后可生成榜单预览。")}</p></div></div>}
         {canPreview && <button className="button secondary" disabled={preview.isPending || publish.isPending}
           onClick={() => { publish.reset(); preview.mutate() }}>{snapshot ? t("重新生成预览") : t("生成预览")}</button>}
@@ -272,7 +272,7 @@ export function AdminLeaderboards() {
         {redirect && <Link to={redirect.to} className="text-link">{t(redirect.label)}</Link>}
         {stale && <p role="status">{t("请处理阻塞后重新生成并确认预览。")}</p>}
         {snapshot && <><LeaderboardTable snapshot={snapshot} /><details><summary>{t("榜单来源")}</summary>
-          {evidence.error && <Feedback error={evidence.error} retry={() => void evidence.refetch()} />}
+          {evidence.error && <Feedback error={evidence.error} retry={() => { evidence.refetch() }} />}
           {evidence.data && <><p>{t("来源指纹")} <code>{evidence.data.fingerprint}</code></p><p>{t("规则")} {evidence.data.scoring_rules.version}</p>
             <ul>{evidence.data.source_refs.map(ref => <li key={ref}><code>{ref}</code></li>)}</ul></>}</details></>}
         {!!snapshot && !published && <button ref={opener} className="button primary" disabled={stale || preview.isPending}
@@ -290,7 +290,7 @@ export function AdminLeaderboards() {
   )
 }
 
-export function LeaderboardTable({ snapshot }: { snapshot: Leaderboard }) {
+export function LeaderboardTable({ snapshot }: Readonly<{ snapshot: Leaderboard }>) {
   const { t } = useLanguage()
   return <>
     <p><code>{snapshot.id}</code> · {snapshot.published_at ? t("发布于 {0}（北京时间）", formatTime(snapshot.published_at)) : t("预览")}</p>
@@ -324,7 +324,7 @@ export function PublicLeaderboard() {
     <header className="page-heading"><h1>{t("正式榜单")}</h1></header>
     <section className="panel">
       {board.isPending && <Loading>{t("正在读取榜单…")}</Loading>}
-      {board.error && <Feedback error={board.error} retry={() => void board.refetch()} />}
+      {board.error && <Feedback error={board.error} retry={() => { board.refetch() }} />}
       {board.data === null && <p className="empty">{t("榜单尚未发布。")}</p>}
       {board.data && <><LeaderboardTable snapshot={board.data} /><Link className="text-link" to={boardId ? '/leaderboard' : '/leaderboard/' + board.data.id}>{boardId ? t("查看最新榜单") : t("本次发布的固定链接")}</Link></>}
     </section>

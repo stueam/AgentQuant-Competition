@@ -6,7 +6,7 @@ import { api } from '../api'
 import type { CompetitionSettings, Schema } from '../api'
 import { Feedback } from '../ui'
 
-export function RegistrationInvites({ csrf }: { csrf: string }) {
+export function RegistrationInvites({ csrf }: Readonly<{ csrf: string }>) {
   const { t } = useLanguage()
   const [role, setRole] = useState<Schema['RegistrationInvite']['role']>('participant')
   const invite = useMutation({ mutationFn: () => api.invite(role, csrf), gcTime: 0 })
@@ -20,7 +20,7 @@ export function RegistrationInvites({ csrf }: { csrf: string }) {
   </details>
 }
 
-export function CompleteOfficialCalendar({ csrf, refresh }: { csrf: string; refresh: () => Promise<unknown> }) {
+export function CompleteOfficialCalendar({ csrf, refresh }: Readonly<{ csrf: string; refresh: () => Promise<unknown> }>) {
   const { t } = useLanguage()
   const [dates, setDates] = useState('')
   const [cutoff, setCutoff] = useState('')
@@ -76,7 +76,7 @@ function optionalJson<T>(data: FormData, key: string): T | undefined {
   try { return JSON.parse(text) as T } catch { throw new Error(translate("请检查交易与评分规则的 JSON 格式。")) }
 }
 
-export function Configuration({ csrf, refresh }: { csrf: string; refresh: () => Promise<unknown> }) {
+export function Configuration({ csrf, refresh }: Readonly<{ csrf: string; refresh: () => Promise<unknown> }>) {
   const { t } = useLanguage()
   const [mode, setMode] = useState('')
   const [configuration, setConfiguration] = useState('')

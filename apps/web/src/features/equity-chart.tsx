@@ -9,7 +9,7 @@ import { formatMoney } from '../format'
 
 registerCharts([LineChart, GridComponent, TooltipComponent, CanvasRenderer])
 
-export default function EquityChart({ points }: { points: Result['equity'] }) {
+export default function EquityChart({ points }: Readonly<{ points: Result['equity'] }>) {
   const { t, language } = useLanguage()
   const container = useRef<HTMLDivElement>(null)
 

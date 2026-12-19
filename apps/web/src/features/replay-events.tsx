@@ -13,13 +13,13 @@ const reasons: Record<string, string> = {
 }
 const adjustments = { DIVIDEND: '确认分红', SHARE_CHANGE: '股数变更', CASH_SETTLEMENT: '现金结算', PAYMENT: '应收到账', LEGACY_ACTION: '公司行动' }
 
-export function ReplayEvents({ date, result, onAsset, previous, next }: {
+export function ReplayEvents({ date, result, onAsset, previous, next }: Readonly<{
   date: string
   result: Result
   onAsset: (asset: string) => void
   previous?: () => void
   next?: () => void
-}) {
+}>) {
   const { t } = useLanguage()
   const decision = result.decisions?.find(item => item.trading_date === date)?.decision
   const shortfalls = result.order_shortfalls?.filter(item => item.trading_date === date) ?? []

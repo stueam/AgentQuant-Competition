@@ -21,12 +21,12 @@ const signed = (value: number) =>
 const quotePrice = (value: string | null | undefined) => value == null ? "—" : formatDecimal(value);
 const profitTone = (value: number) => value > 0 ? "metric-positive" : value < 0 ? "metric-negative" : undefined;
 
-export default function TradeReplay({ market, result, actions, testWindow }: {
+export default function TradeReplay({ market, result, actions, testWindow }: Readonly<{
   market: ReplayMarket;
   result: Result;
   actions?: ReactNode;
   testWindow?: 'quick' | 'full';
-}) {
+}>) {
   const { t } = useLanguage();
   return (
     <section className="replay" aria-label={t("交易回放")}>
@@ -47,11 +47,11 @@ function ReplayPlayer({
   market,
   result,
   testWindow,
-}: {
+}: Readonly<{
   market: ReplayMarket;
   result: Result;
   testWindow?: 'quick' | 'full';
-}) {
+}>) {
   const { t } = useLanguage();
   const [cursor, setCursor] = useState(market.days.length - 1);
   const [playback, setPlayback] = useState<{ index: number; startedAt: number }>();

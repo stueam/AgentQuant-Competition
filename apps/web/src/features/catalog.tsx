@@ -22,14 +22,14 @@ export function CatalogPage() {
     <>
       <header className="page-heading"><h1>{t("数据与工具")}</h1></header>
       {catalog.isPending && <Loading>{t("正在读取目录…")}</Loading>}
-      {catalog.isError && <Feedback error={catalog.error} retry={() => void catalog.refetch()} />}
+      {catalog.isError && <Feedback error={catalog.error} retry={() => { catalog.refetch() }} />}
       {catalog.data && (
         <div className="workspace-grid catalog-grid">
           <section className="panel">
             <div className="panel-heading"><span className="section-icon blue"><Database size={20} /></span><h2>{scope === 'demo' ? t("公开数据集") : t("队伍可见数据集")}</h2></div>
             {scope === 'demo' ? <CatalogList items={catalog.data.datasets} empty={t("暂无公开数据集。")} /> : <>
               {teamData.isPending && <Loading>{t("正在读取数据版本…")}</Loading>}
-              {teamData.error && <Feedback error={teamData.error} retry={() => void teamData.refetch()} />}
+              {teamData.error && <Feedback error={teamData.error} retry={() => { teamData.refetch() }} />}
               {teamData.data?.length === 0 && <p className="empty">{t("暂无可用数据集。")}</p>}
               {teamData.data?.map(item => <div key={item.id} className="dataset-row"><div><strong>{t(item.name)}</strong><br /><code>{item.id}</code></div>
                 <DownloadLink id={item.id} kind="dataset" csrf={user!.csrf_token} /></div>)}
@@ -78,7 +78,7 @@ export function CatalogPage() {
   )
 }
 
-function CatalogList({ items, empty }: { items: { id: string; name: string }[]; empty: string }) {
+function CatalogList({ items, empty }: Readonly<{ items: { id: string; name: string }[]; empty: string }>) {
   const { t } = useLanguage()
   if (!items.length) return <p className="empty">{empty}</p>
   return (

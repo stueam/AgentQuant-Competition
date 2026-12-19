@@ -3,7 +3,7 @@ import { CircleAlert } from 'lucide-react'
 import { useLayoutEffect, useRef, useState, type ReactNode } from 'react'
 import { errorMessage } from './format'
 
-export function Feedback({ error, retry }: { error: Error; retry?: () => void }) {
+export function Feedback({ error, retry }: Readonly<{ error: Error; retry?: () => void }>) {
   const { t } = useLanguage()
   return (
     <div className="feedback" role="alert">
@@ -14,7 +14,7 @@ export function Feedback({ error, retry }: { error: Error; retry?: () => void })
   )
 }
 
-export function Loading({ children }: { children: ReactNode }) {
+export function Loading({ children }: Readonly<{ children: ReactNode }>) {
   const { t } = useLanguage()
   return <p className="loading" role="status"><span className="spinner" aria-hidden="true" />{typeof children === 'string' ? t(children) : children}</p>
 }

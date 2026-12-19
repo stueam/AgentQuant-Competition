@@ -39,7 +39,7 @@ export function LoginPage() {
   }
 
   if (session.isPending) return <Loading>{t("正在读取会话…")}</Loading>
-  if (session.isError) return <Feedback error={session.error} retry={() => void session.refetch()} />
+  if (session.isError) return <Feedback error={session.error} retry={() => { session.refetch() }} />
   if (session.data.kind === 'authenticated') {
     return <Navigate to={destination(session.data.identity)} replace state={{ returnTo }} />
   }
@@ -89,7 +89,7 @@ export function RegisterPage() {
   }
 
   if (session.isPending) return <Loading>{t("正在读取会话…")}</Loading>
-  if (session.isError) return <Feedback error={session.error} retry={() => void session.refetch()} />
+  if (session.isError) return <Feedback error={session.error} retry={() => { session.refetch() }} />
   if (session.data.kind === 'authenticated') return <Navigate to={homeFor(session.data.identity)} replace />
 
   return (
@@ -116,7 +116,7 @@ export function RegisterPage() {
   )
 }
 
-function CredentialsFields({ username, registration }: { username?: string; registration?: boolean }) {
+function CredentialsFields({ username, registration }: Readonly<{ username?: string; registration?: boolean }>) {
   const { t } = useLanguage()
   return (
     <>
