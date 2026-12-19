@@ -304,3 +304,16 @@ for (const count of [0, 1]) test(`${count} 个交易日不会进入无法结束�
     await expect(page.getByTestId('replay-date')).toHaveText('2026-10-09')
   }
 })
+
+test('成交明细仅在溢出时增加键盘停靠点，方向键可查看后续列', async ({ page }) => {
+  await mockReplay(page)
+  const scroll = page.locator('.trade-panel .table-scroll')
+  await page.setViewportSize({ width: 320, height: 720 })
+  await expect(scroll).toHaveAttribute('tabindex', '0')
+  await scroll.focus()
+  await expect(scroll).toBeFocused()
+  await page.keyboard.press('ArrowRight')
+  await expect.poll(() => scroll.evaluate(element => element.scrollLeft)).toBeGreaterThan(0)
+  await page.setViewportSize({ width: 1440, height: 960 })
+  await expect(scroll).not.toHaveAttribute('tabindex', '0')
+})
