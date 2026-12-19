@@ -55,6 +55,12 @@ def create_backup(destination: Path) -> None:
 
 
 def verify_backup(directory: Path) -> None:
+    inventory = _read_inventory(directory)
+    _verify_manifests(directory, inventory)
+    _verify_database(directory, inventory)
+
+
+def _read_inventory(directory: Path) -> dict[str, str]:
     inventory: dict[str, str] = {}
     for line in (directory / INVENTORY).read_text().splitlines():
         digest, separator, relative = line.partition("  ")
@@ -67,6 +73,10 @@ def verify_backup(directory: Path) -> None:
         inventory[relative] = digest
     if DATABASE not in inventory:
         raise ValueError("database missing from backup")
+    return inventory
+
+
+def _verify_manifests(directory: Path, inventory: dict[str, str]) -> None:
     for relative in inventory:
         if relative.startswith("datasets/manifests/"):
             manifest = DatasetManifest.model_validate_json((directory / relative).read_bytes())
@@ -76,6 +86,8 @@ def verify_backup(directory: Path) -> None:
                 if expected is not None and inventory.get(f"datasets/objects/{expected}") != expected:
                     raise ValueError(f"dataset artifact missing or altered: {manifest.id}")
 
+
+def _verify_database(directory: Path, inventory: dict[str, str]) -> None:
     with closing(read_only(directory / DATABASE)) as db:
         if db.execute("PRAGMA integrity_check").fetchall() != [("ok",)] or db.execute("PRAGMA foreign_key_check").fetchone():
             raise ValueError("database backup failed integrity checks")

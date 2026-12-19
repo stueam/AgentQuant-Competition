@@ -101,30 +101,39 @@ class CompetitionSettings(Contract):
         ):
             raise ValueError("the supplementary deadline must follow the report deadline")
         if self.official_dataset_id != OFFICIAL_DATASET_ID:
-            if self.trading_rules is None or not self.trading_rules.version.strip() or self.trading_rules.version == RULES_VERSION:
-                raise ValueError("registered official datasets require versioned trading rules")
-            if self.scoring_rules is None or not self.scoring_rules.version.strip() or self.scoring_rules.version == DEMO_SCORING.version:
-                raise ValueError("registered official datasets require versioned scoring rules")
-            if self.report_deadline is None:
-                raise ValueError("registered official datasets require an approved report deadline")
-            if self.official_first_date is None or self.official_last_date is None:
-                raise ValueError("registered official datasets require approved trading-date boundaries")
-            if not self.validation_deadline.astimezone(TIMEZONE).date() < self.official_first_date <= self.official_last_date:
-                raise ValueError("the official window must follow the validation deadline")
-            if self.official_last_date > self.official_ready_at.astimezone(TIMEZONE).date():
-                raise ValueError("official data cannot be ready before the last trading date")
-            if self.official_trading_dates is not None:
-                dates = self.official_trading_dates
-                if dates != tuple(sorted(set(dates))) or (dates[0], dates[-1]) != (self.official_first_date, self.official_last_date):
-                    raise ValueError("official trading dates must be unique, ordered, and match the approved boundaries")
-            if self.official_last_decision_at is not None:
-                market_close = datetime.combine(self.official_last_date, MARKET_CLOSE, TIMEZONE)
-                if (self.official_last_decision_at.astimezone(TIMEZONE).date() != self.official_last_date
-                        or self.official_last_decision_at < market_close):
-                    raise ValueError("last-day decision cutoff must be on the final trading date at or after market close")
-                if self.official_ready_at < self.official_last_decision_at:
-                    raise ValueError("official data cannot be ready before the approved last-day decision cutoff")
+            self._check_official_rules()
+            self._check_official_window()
         return self
+
+    def _check_official_rules(self) -> None:
+        if self.trading_rules is None or not self.trading_rules.version.strip() or self.trading_rules.version == RULES_VERSION:
+            raise ValueError("registered official datasets require versioned trading rules")
+        if self.scoring_rules is None or not self.scoring_rules.version.strip() or self.scoring_rules.version == DEMO_SCORING.version:
+            raise ValueError("registered official datasets require versioned scoring rules")
+        if self.report_deadline is None:
+            raise ValueError("registered official datasets require an approved report deadline")
+
+    def _check_official_window(self) -> None:
+        if self.official_first_date is None or self.official_last_date is None:
+            raise ValueError("registered official datasets require approved trading-date boundaries")
+        if not self.validation_deadline.astimezone(TIMEZONE).date() < self.official_first_date <= self.official_last_date:
+            raise ValueError("the official window must follow the validation deadline")
+        if self.official_last_date > self.official_ready_at.astimezone(TIMEZONE).date():
+            raise ValueError("official data cannot be ready before the last trading date")
+        if self.official_trading_dates is not None:
+            dates = self.official_trading_dates
+            if dates != tuple(sorted(set(dates))) or (dates[0], dates[-1]) != (self.official_first_date, self.official_last_date):
+                raise ValueError("official trading dates must be unique, ordered, and match the approved boundaries")
+        if self.official_last_decision_at is not None:
+            self._check_decision_cutoff(self.official_last_date, self.official_last_decision_at)
+
+    def _check_decision_cutoff(self, last_date: date, cutoff: datetime) -> None:
+        market_close = datetime.combine(last_date, MARKET_CLOSE, TIMEZONE)
+        if (cutoff.astimezone(TIMEZONE).date() != last_date
+                or cutoff < market_close):
+            raise ValueError("last-day decision cutoff must be on the final trading date at or after market close")
+        if self.official_ready_at < cutoff:
+            raise ValueError("official data cannot be ready before the approved last-day decision cutoff")
 
 
 class CompetitionConfiguration(CompetitionSettings):
