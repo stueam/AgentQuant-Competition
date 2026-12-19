@@ -20,3 +20,14 @@ export const formatTime = (value: string) => formats[getLanguage()].time.format(
 export function errorMessage(error: Error) {
   return translate(error instanceof TypeError ? '暂时无法连接服务，请检查连接后重试。' : error.message)
 }
+
+export function profitTone(value: number) {
+  if (value > 0) return 'metric-positive'
+  if (value < 0) return 'metric-negative'
+}
+
+export function signPrefix(value: number) {
+  if (value > 0) return '+'
+  if (value < 0) return '−'
+  return ''
+}

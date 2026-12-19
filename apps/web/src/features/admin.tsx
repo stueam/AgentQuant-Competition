@@ -1,3 +1,4 @@
+import { textField } from '../form-data'
 import { useLanguage } from '../i18n'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { ReportAttachments } from './reports'
@@ -42,7 +43,7 @@ export function AdminCompetition() {
           }}>{phase === 'awaiting_freeze' ? t("执行冻结") : t("取回冻结摘要")}</button>
         )}
         {freeze.error && <Feedback error={freeze.error} />}
-        {freeze.data && <p role="status">{t("冻结")} {freeze.data.entries} {t("支队伍 ·")} {formatTime(freeze.data.frozen_at)}{t("（北京时间）")}</p>}
+        {freeze.data && <output>{t("冻结")} {freeze.data.entries} {t("支队伍 ·")} {formatTime(freeze.data.frozen_at)}{t("（北京时间）")}</output>}
       </section>
       <RegistrationInvites csrf={csrf_token} />
     </>
@@ -125,9 +126,9 @@ export function OfficialBatch() {
         <p><code>{batch.data.id}</code> · {batch.data.dataset_id}</p>
         <p><code>{batch.data.dataset_sha256}</code></p>
         {retry.error && <Feedback error={retry.error} />}
-        {retry.data && <p role="status">{t("已核实第")} {retry.data.attempt} {t("次尝试 ·")} <code>{retry.data.run.id}</code></p>}
+        {retry.data && <output>{t("已核实第")} {retry.data.attempt} {t("次尝试 ·")} <code>{retry.data.run.id}</code></output>}
         {exclude.error && <Feedback error={exclude.error} />}
-        {exclude.data && <p role="status">{t("已登记未排名 ·")} <code>{exclude.data.team_id}</code></p>}
+        {exclude.data && <output>{t("已登记未排名 ·")} <code>{exclude.data.team_id}</code></output>}
         <ScrollTable label={t("正式尝试")}>
           <table><thead><tr><th>{t("队伍 ID")}</th><th>{t("尝试")}</th><th>{t("状态")}</th><th>{t("操作")}</th></tr></thead>
             <tbody>{runs.map(item => {
@@ -156,8 +157,8 @@ export function OfficialBatch() {
         <details><summary>{t("修订正式数据")}</summary><form className="submission-form" onSubmit={e => {
           e.preventDefault()
           const form = new FormData(e.currentTarget)
-          const dataset_id = String(form.get('dataset')).trim()
-          const reason = String(form.get('reason')).trim()
+          const dataset_id = textField(form, 'dataset').trim()
+          const reason = textField(form, 'reason').trim()
           if (dataset_id && reason && window.confirm(t("为该批次创建正式数据修订？"))) correction.mutate({ dataset_id, reason })
         }}>
           <label>{t("新正式数据版本")}<input name="dataset" required /></label><label>{t("修订原因")}<input name="reason" required maxLength={500} /></label>
@@ -209,7 +210,7 @@ export function AdminReports() {
             <button className="button primary" disabled={!reviewerId.trim() || assign.isPending}>{t("分配评委")}</button>
           </>}
           {assign.error && <Feedback error={assign.error} />}
-          {assign.data && <p role="status">{t("分配已确认 ·")} <code>{assign.data.id}</code></p>}
+          {assign.data && <output>{t("分配已确认 ·")} <code>{assign.data.id}</code></output>}
         </form>}
       </section>
     </>
@@ -270,7 +271,7 @@ export function AdminLeaderboards() {
           onClick={() => { publish.reset(); preview.mutate() }}>{snapshot ? t("重新生成预览") : t("生成预览")}</button>}
         {error && <Feedback error={error} />}
         {redirect && <Link to={redirect.to} className="text-link">{t(redirect.label)}</Link>}
-        {stale && <p role="status">{t("请处理阻塞后重新生成并确认预览。")}</p>}
+        {stale && <output>{t("请处理阻塞后重新生成并确认预览。")}</output>}
         {snapshot && <><LeaderboardTable snapshot={snapshot} /><details><summary>{t("榜单来源")}</summary>
           {evidence.error && <Feedback error={evidence.error} retry={() => { evidence.refetch() }} />}
           {evidence.data && <><p>{t("来源指纹")} <code>{evidence.data.fingerprint}</code></p><p>{t("规则")} {evidence.data.scoring_rules.version}</p>

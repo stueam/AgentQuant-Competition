@@ -1,3 +1,4 @@
+import { textField } from '../form-data'
 import { useLanguage } from '../i18n'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { ArrowRight, LogIn, UserPlus } from 'lucide-react'
@@ -54,7 +55,7 @@ export function LoginPage() {
           <span className="section-icon"><LogIn size={20} /></span>
           <h2>{t("登录 AgentQuant")}</h2>
         </div>
-        {registered && <p className="success-message" role="status">{t("账号已注册，请登录。")}</p>}
+        {registered && <output className="success-message">{t("账号已注册，请登录。")}</output>}
         {session.data.kind === 'expired' && <p className="muted">{t("会话已失效，请重新登录。")}</p>}
         <form onSubmit={submit} className="submission-form">
           <CredentialsFields username={registered} />
@@ -84,7 +85,7 @@ export function RegisterPage() {
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
     const fields = new FormData(event.currentTarget)
-    const body: Register = { ...readCredentials(fields), invite_code: String(fields.get('invite_code')).trim() }
+    const body: Register = { ...readCredentials(fields), invite_code: textField(fields, 'invite_code').trim() }
     register.mutate(body)
   }
 
@@ -134,7 +135,7 @@ function CredentialsFields({ username, registration }: Readonly<{ username?: str
 }
 
 function readCredentials(fields: FormData): Login {
-  return { username: String(fields.get('username')).trim().toLowerCase(), password: String(fields.get('password')) }
+  return { username: textField(fields, 'username').trim().toLowerCase(), password: textField(fields, 'password') }
 }
 
 export function validationReturnTo(state: unknown) {

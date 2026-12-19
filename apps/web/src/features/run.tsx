@@ -5,7 +5,7 @@ import { lazy, Suspense, useEffect, useState } from 'react'
 import { Link, useLocation, useOutletContext, useParams } from 'react-router-dom'
 import { api } from '../api'
 import type { Result, Run, Submission } from '../api'
-import { formatInteger, formatMoney, formatPercent, formatTime } from '../format'
+import { profitTone, formatInteger, formatMoney, formatPercent, formatTime } from '../format'
 import { catalogQuery, datasetQuery, isPending, resultPart, runQuery } from '../queries'
 import type { ValidationAccess } from '../session'
 import { Feedback, Loading, ScrollTable } from '../ui'
@@ -57,9 +57,9 @@ function RunView({ scope, runId }: Readonly<{ scope: string; runId: string }>) {
       <header className="page-heading run-heading">
         <div className="run-title-line">
           <h1>{t("验证结果")}</h1>
-          {run.data && <span className={`badge status-${run.data.status.toLowerCase()}`} role="status">
+          {run.data && <output className={`badge status-${run.data.status.toLowerCase()}`}>
             <span className="status-dot" aria-hidden="true" />{t(statuses[run.data.status])}
-          </span>}
+          </output>}
         </div>
         {run.data && <div className="run-context"><strong>{submission?.name ?? t("策略版本")} · {submission ? versionLabel(submission) : run.data.submission_id}</strong>
           <span>{dataset && t(dataset.name)} <code>{run.data.dataset_id}</code></span><span>{t("规则")} <code>{run.data.rules_version}</code></span>
@@ -86,7 +86,7 @@ function RunView({ scope, runId }: Readonly<{ scope: string; runId: string }>) {
               catch { setCopyStatus("复制失败，可选中上方 ID 手动复制") }
             }}><Copy size={16} aria-hidden="true" />{t("复制任务 ID")}</button>
           </div>
-          <p className="muted" role="status">{t(copyStatus)}</p>
+          <output className="muted">{t(copyStatus)}</output>
           <RunDiagnostics scope={scope} run={run.data} />
           {isPending(run.data) && !run.isError && <p className="muted">{t("最近读取")} {formatTime(new Date(run.dataUpdatedAt).toISOString())}</p>}
           {run.data.status === 'FAILED' && (
@@ -121,7 +121,7 @@ function ResultDetails({ scope, runId, testWindow }: Readonly<{ scope: string; r
         {metrics.isError && <Feedback error={metrics.error} retry={() => { metrics.refetch() }} />}
         {metrics.data && (
           <dl className="metrics">
-            <div className="primary-metric"><dt>{t("净收益率")}</dt><dd className={Number(metrics.data.net_return) > 0 ? 'metric-positive' : Number(metrics.data.net_return) < 0 ? 'metric-negative' : undefined}>
+            <div className="primary-metric"><dt>{t("净收益率")}</dt><dd className={profitTone(Number(metrics.data.net_return))}>
               {Number(metrics.data.net_return) > 0 && '+'}{formatPercent(metrics.data.net_return)}
             </dd></div>
             <div><dt aria-describedby="drawdown-note">{t("最大回撤")}</dt><dd>{formatPercent(metrics.data.max_drawdown)}</dd></div>
@@ -179,7 +179,7 @@ function ResultDetails({ scope, runId, testWindow }: Readonly<{ scope: string; r
 function EquityRange({ points }: Readonly<{ points: Result['equity'] }>) {
   const { t } = useLanguage()
   const first = points[0].trading_date
-  const last = points[points.length - 1].trading_date
+  const last = points.at(-1)!.trading_date
   const [start, setStart] = useState('')
   const [end, setEnd] = useState('')
   const [showAll, setShowAll] = useState(false)
@@ -233,7 +233,7 @@ function RunDiagnostics({ scope, run }: Readonly<{ scope: string; run: Run }>) {
     {shortfalls.error && <Feedback error={shortfalls.error} retry={() => { shortfalls.refetch() }} />}
     {shortfalls.data && <><h3>{t("未成交委托")}</h3>
       {shortfalls.data.length === 0 && <p className="muted">{t("当前页没有记录。")}</p>}
-      {shortfalls.data.map((v, i) => <p key={i}>{v.trading_date} · {v.asset_id} · {v.shares} {t("股 ·")} {v.reason}</p>)}
+      {shortfalls.data.map(v => <p key={`${v.trading_date}:${v.asset_id}:${v.side}:${v.reason}`}>{v.trading_date} · {v.asset_id} · {v.shares} {t("股 ·")} {v.reason}</p>)}
       {(offset > 0 || shortfalls.data.length === 50) && <div className="row-actions">
         <button className="button" disabled={!offset} onClick={() => setOffset(offset - 50)}>{t("上一页")}</button>
         <button className="button" disabled={shortfalls.data.length < 50} onClick={() => setOffset(offset + 50)}>{t("下一页")}</button></div>}

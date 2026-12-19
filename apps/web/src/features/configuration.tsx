@@ -1,3 +1,4 @@
+import { textField } from '../form-data'
 import { useLanguage, translate } from '../i18n'
 import { useMutation } from '@tanstack/react-query'
 import { useState } from 'react'
@@ -15,7 +16,7 @@ export function RegistrationInvites({ csrf }: Readonly<{ csrf: string }>) {
       <label>{t("账号角色")}<select value={role} onChange={e => { setRole(e.target.value as typeof role); invite.reset() }} disabled={invite.isPending}>
         <option value="participant">{t("选手")}</option><option value="reviewer">{t("评委")}</option><option value="organizer">{t("组织者")}</option></select></label>
       <button className="button secondary" disabled={invite.isPending} onClick={() => invite.mutate()}>{t("签发邀请码")}</button>
-      {invite.error && <Feedback error={invite.error} />}{invite.data && <p role="status"><code>{invite.data.invite_code}</code><br />{t("有效至")} {formatTime(invite.data.expires_at)}</p>}
+      {invite.error && <Feedback error={invite.error} />}{invite.data && <output><code>{invite.data.invite_code}</code><br />{t("有效至")} {formatTime(invite.data.expires_at)}</output>}
     </div>
   </details>
 }
@@ -71,7 +72,7 @@ function parseOfficialSettings(text: string): CompetitionSettings | undefined {
 }
 
 function optionalJson<T>(data: FormData, key: string): T | undefined {
-  const text = String(data.get(key) ?? '').trim()
+  const text = textField(data, key).trim()
   if (!text) return
   try { return JSON.parse(text) as T } catch { throw new Error(translate("请检查交易与评分规则的 JSON 格式。")) }
 }
@@ -85,7 +86,7 @@ export function Configuration({ csrf, refresh }: Readonly<{ csrf: string; refres
     mutationFn: (form: FormData) => {
       if (mode === 'official' && official) return api.configure(official, csrf)
       if (mode !== 'rehearsal') throw new Error(t("请检查正式配置"))
-      const field = (key: string) => String(form.get(key) ?? '').trim()
+      const field = (key: string) => textField(form, key).trim()
       const time = (key: string) => field(key) ? field(key) + ':00+08:00' : undefined
       let trading = optionalJson<Schema['Rules-Input']>(form, 'trading')
       if (form.get('financing') === 'on') {
@@ -120,7 +121,7 @@ export function Configuration({ csrf, refresh }: Readonly<{ csrf: string; refres
     </select></label>
     {mode === 'official' && <>
       <label>{t("正式配置 JSON")}<textarea required rows={8} value={configuration} onChange={e => setConfiguration(e.target.value)} spellCheck={false} /></label>
-      {configuration.trim() && !official && <p role="status">{t("请检查正式配置")}</p>}
+      {configuration.trim() && !official && <output>{t("请检查正式配置")}</output>}
       {official && <p>{t("正式数据")} · <code>{official.official_dataset_id}</code> · {official.trading_rules?.version} · {official.scoring_rules?.version}</p>}
     </>}
     {mode === 'rehearsal' && <><div className="fields-grid">

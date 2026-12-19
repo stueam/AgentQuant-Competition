@@ -18,7 +18,8 @@ export function Preferences() {
   useLayoutEffect(() => {
     const system = matchMedia('(prefers-color-scheme: dark)')
     const apply = () => {
-      const effective = theme === 'system' ? (system.matches ? 'dark' : 'light') : theme
+      const preferred = system.matches ? 'dark' : 'light'
+      const effective = theme === 'system' ? preferred : theme
       document.documentElement.dataset.theme = effective
       document.querySelector('meta[name="theme-color"]')?.setAttribute('content', effective === 'light' ? '#ffffff' : '#09090b')
     }

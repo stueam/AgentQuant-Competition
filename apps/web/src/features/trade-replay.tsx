@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import type { CSSProperties, ReactNode } from "react";
 import { ChartCandlestick, Pause, Play, RotateCcw, SkipBack, SkipForward } from "lucide-react";
 import type { ReplayMarket, Result } from "../api";
-import { formatDecimal, formatInteger } from "../format";
+import { formatDecimal, formatInteger, profitTone, signPrefix } from "../format";
 import { useLanguage } from "../i18n";
 import { Chart, useReplayPalette } from "./replay-chart";
 import "./trade-replay.css";
@@ -17,9 +17,9 @@ function compareAssetIds(left: string, right: string) {
 }
 
 const signed = (value: number) =>
-  `${value > 0 ? "+" : value < 0 ? "−" : ""}${formatDecimal(Math.abs(value))}`;
+  `${signPrefix(value)}${formatDecimal(Math.abs(value))}`;
 const quotePrice = (value: string | null | undefined) => value == null ? "—" : formatDecimal(value);
-const profitTone = (value: number) => value > 0 ? "metric-positive" : value < 0 ? "metric-negative" : undefined;
+
 
 export default function TradeReplay({ market, result, actions, testWindow }: Readonly<{
   market: ReplayMarket;
@@ -41,6 +41,32 @@ export default function TradeReplay({ market, result, actions, testWindow }: Rea
         : <p className="replay-empty">{t("暂无回放记录。")}</p>}
     </section>
   );
+}
+
+function replayPriceRange(market: ReplayMarket, asset: string, trades: Result['trades'], priceEnd: number) {
+  const endDate = market.days[priceEnd].trading_date;
+  const prices = market.days.slice(0, priceEnd + 1).flatMap((day) =>
+    day.quotes
+      .filter((quote) => quote.asset_id === asset && !quote.suspended)
+      .flatMap((quote) =>
+        [quote.open, quote.close]
+          .filter((value) => value != null)
+          .map(Number),
+      ),
+  );
+  prices.push(
+    ...trades
+      .filter((trade) => trade.asset_id === asset && trade.trading_date <= endDate)
+      .map((trade) => Number(trade.price)),
+  );
+  if (!prices.length) return { min: 0, max: 1 };
+  let low = Infinity, high = -Infinity;
+  for (const price of prices) {
+    low = Math.min(low, price);
+    high = Math.max(high, price);
+  }
+  const padding = Math.max((high - low) * 0.12, high * 0.005, .001);
+  return { min: Math.max(0, low - padding), max: high + padding };
 }
 
 function ReplayPlayer({
@@ -89,31 +115,8 @@ function ReplayPlayer({
   const [asset, setAsset] = useState(result.trades[0]?.asset_id ?? assets[0]);
   // Use the recorded prefix for a paused overview, and a fixed scale for playback.
   const priceEnd = view === 'stage' && !playing ? cursor : market.days.length - 1;
-  const priceExtent = useMemo(() => {
-    const endDate = market.days[priceEnd].trading_date;
-    const prices = market.days.slice(0, priceEnd + 1).flatMap((day) =>
-      day.quotes
-        .filter((quote) => quote.asset_id === asset && !quote.suspended)
-        .flatMap((quote) =>
-          [quote.open, quote.close]
-            .filter((value) => value != null)
-            .map(Number),
-        ),
-    );
-    prices.push(
-      ...result.trades
-        .filter((trade) => trade.asset_id === asset && trade.trading_date <= endDate)
-        .map((trade) => Number(trade.price)),
-    );
-    if (!prices.length) return { min: 0, max: 1 };
-    let low = Infinity, high = -Infinity;
-    for (const price of prices) {
-      low = Math.min(low, price);
-      high = Math.max(high, price);
-    }
-    const padding = Math.max((high - low) * 0.12, high * 0.005, .001);
-    return { min: Math.max(0, low - padding), max: high + padding };
-  }, [market, asset, result.trades, priceEnd]);
+  const priceExtent = useMemo(() => replayPriceRange(market, asset, result.trades, priceEnd),
+    [market, asset, result.trades, priceEnd]);
   const dates = useMemo(() => market.days.map((day) => day.trading_date), [market]);
   const tradeDays = useMemo(() => new Set(result.trades.map(trade => trade.trading_date)), [result.trades]);
   const eventDays = useMemo(() => new Set([
@@ -127,7 +130,7 @@ function ReplayPlayer({
   // All days are evaluated. Overview limits display time and aggregates fills
   // across days skipped by a visual frame; daily mode still visits every day.
   const step = playbackMode === 'overview' ? Math.max(1, Math.ceil(totalSteps / 240)) : 1;
-  const standardSpeed = testWindow === 'quick' ? 1.5 : testWindow === 'full' ? 0.5 : 1;
+  const standardSpeed = testWindow ? { quick: 1.5, full: 0.5 }[testWindow] : 1;
   const overviewLimit = 120_000 / standardSpeed;
   const dailyDuration = totalSteps * (1600 / standardSpeed);
   const standardDuration = playbackMode === 'overview' ? Math.min(dailyDuration, overviewLimit) : dailyDuration;
@@ -282,6 +285,8 @@ function ReplayPlayer({
     borderColor: palette.grid,
     textStyle: { color: palette.text, fontSize: 12 },
   };
+  const resumeLabel = cursor === lastIndex ? t("播放回放") : t("继续");
+  const openingLabel = market.full_quotes ? t("开 {0}", quotePrice(selectedQuote?.open)) : undefined;
   const cursorLine = palette && {
     silent: true,
     symbol: "none",
@@ -292,10 +297,10 @@ function ReplayPlayer({
   return (
     <>
       <div className="replay-viewbar" ref={marketPanel}>
-        <div className="replay-view-switch" role="group" aria-label={t('回放视图')}>
+        <fieldset className="replay-view-switch" aria-label={t('回放视图')}>
           <button aria-pressed={view === 'stage'} onClick={() => setView('stage')}>{t('演示回放')}</button>
           <button aria-pressed={view === 'detail'} onClick={() => setView('detail')}>{t('详细回放')}</button>
-        </div>
+        </fieldset>
         {!!assets.length && <label>{t('回放标的')}<select value={asset} onChange={event => setAsset(event.target.value)}>{assets.map(id => <option key={id} value={id}>{id}</option>)}</select></label>}
         <span>{t('整段约 {0} 秒', formatInteger(durationSeconds))}</span>
       </div>
@@ -307,7 +312,7 @@ function ReplayPlayer({
           onClick={togglePlayback}
         >
           {playing ? <Pause size={16} aria-hidden="true" /> : <Play size={16} fill="currentColor" aria-hidden="true" />}
-          {playing ? t("暂停") : cursor === dates.length - 1 ? t("播放回放") : t("继续")}
+          {playing ? t("暂停") : resumeLabel}
         </button>
         <button className="replay-icon" aria-label={t("重新开始")} disabled={dates.length < 2} onClick={() => startPlayback(0)}>
           <RotateCcw size={16} aria-hidden="true" />
@@ -354,7 +359,7 @@ function ReplayPlayer({
               <span>
                 {selectedQuote?.suspended
                   ? t("停牌")
-                  : market.full_quotes ? t("开 {0}", quotePrice(selectedQuote?.open)) : undefined}
+                  : openingLabel}
               </span>
             </div>
             <div className="trade-legend">
@@ -628,8 +633,8 @@ function ReplayPlayer({
       <div className="replay-day-trades" key={date}>
         <span>{t("当日成交")}</span>
         {dayTrades.length ? (
-          dayTrades.map((trade, index) => (
-            <button key={index} onClick={() => setAsset(trade.asset_id)}>
+          dayTrades.map(trade => (
+            <button key={`${trade.trading_date}:${trade.asset_id}:${trade.side}`} onClick={() => setAsset(trade.asset_id)}>
               <b className={trade.side === "BUY" ? "replay-buy" : "replay-sell"}>
                 {trade.source === 'RISK_CONTROL' ? t('系统强平') : trade.side === "BUY" ? t("买入") : t("卖出")}
               </b>

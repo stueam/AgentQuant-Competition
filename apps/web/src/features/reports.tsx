@@ -38,6 +38,10 @@ export function Reports() {
     mutationFn: (file: File) => api.attachReport(file, csrf!),
     onSuccess: item => setAttachments(list => [...list, item]),
   })
+  function removeAttachment(id: string) {
+    setAttachments(list => list.filter(item => item.id !== id))
+  }
+  const deadlineNotice = closed ? t("报告窗口已截止。") : t("取得冻结回执后可提交。")
   const canSubmit = !closed && !!receipt.data && !receipt.isError && !competition.query.isError && phase !== 'published'
   const save = useMutation({
     mutationFn: () => api.submitReport({ title: title.trim(), body: body.trim(), attachment_ids: attachments.map(item => item.id) }, csrf!),
@@ -51,7 +55,7 @@ export function Reports() {
       {competition.query.isError && <Feedback error={competition.query.error} retry={() => { competition.query.refetch() }} />}
       {receipt.isError && <Feedback error={receipt.error} retry={() => { receipt.refetch() }} />}
       {competition.query.isPending || (frozen && receipt.isPending) ? <Loading>{t("正在读取提交条件…")}</Loading> :
-        !canSubmit && !competition.query.isError && !receipt.isError && <p className="muted">{phase === 'published' ? t("榜单已发布，报告已锁定。") : closed ? t("报告窗口已截止。") : t("取得冻结回执后可提交。")}
+        !canSubmit && !competition.query.isError && !receipt.isError && <p className="muted">{phase === 'published' ? t("榜单已发布，报告已锁定。") : deadlineNotice}
           {frozen && !closed && phase !== 'published' && <Link className="text-link" to="/final-submission"> {t("查看回执")}</Link>}</p>}
       {(canSubmit || title || body || attachments.length > 0) && <form className="submission-form" onSubmit={event => {
         event.preventDefault()
@@ -61,12 +65,16 @@ export function Reports() {
         <label>{t("标题")}<input required maxLength={80} value={title} onChange={event => setTitle(event.target.value)} disabled={!canSubmit || save.isPending} /></label>
         <label>{t("正文")}<textarea required maxLength={50000} rows={8} value={body} onChange={event => setBody(event.target.value)} disabled={!canSubmit || save.isPending} /></label>
         <label>{t("添加附件（每个最多 8 MiB，最多 10 个）")}<input type="file" disabled={!canSubmit || save.isPending || attach.isPending || attachments.length >= 10}
-          onChange={e => { const file = e.target.files?.[0]; if (file) attach.mutate(file); e.target.value = '' }} /></label>
+          onChange={e => {
+            const file = e.target.files?.[0]
+            if (file) attach.mutate(file)
+            e.target.value = ''
+          }} /></label>
         {attach.isPending && <Loading>{t("正在上传附件…")}</Loading>}{attach.error && <Feedback error={attach.error} />}
         {attachments.map(item => <div key={item.id} className="row-actions">{item.name}
-          <button type="button" className="button" disabled={save.isPending} onClick={() => setAttachments(list => list.filter(a => a.id !== item.id))}>{t("移除")}</button></div>)}
+          <button type="button" className="button" disabled={save.isPending} onClick={() => removeAttachment(item.id)}>{t("移除")}</button></div>)}
         {save.error && <Feedback error={save.error} />}
-        {save.data && <p role="status">{t("报告 v")}{save.data.version} {t("已保存。")}</p>}
+        {save.data && <output>{t("报告 v")}{save.data.version} {t("已保存。")}</output>}
         <button className="button primary" disabled={!canSubmit || !title.trim() || !body.trim() || attach.isPending || save.isPending}>{t("提交报告")}</button>
       </form>}
     </section>
@@ -88,6 +96,11 @@ export function ReportAttachments({ ids, csrf }: Readonly<{ ids?: string[]; csrf
   return <>{ids?.map((id, index) => <div key={id} className="dataset-row"><span>{t("附件")} {index + 1}</span><DownloadLink id={id} kind="report_attachment" csrf={csrf} /></div>)}</>
 }
 
+function reviewLabel(review: Assignment['review']) {
+  if (!review) return '待评审'
+  return review.status === 'SUBMITTED' ? '已提交' : '草稿'
+}
+
 export function Reviews() {
   const { t } = useLanguage()
   const { id, csrf_token } = useOutletContext<Identity>()
@@ -105,7 +118,7 @@ export function Reviews() {
       {!assignments.data.length && <p className="empty">{t("暂无评审任务。")}</p>}
       <ul className="catalog-list">{assignments.data.map(item => <li key={item.id}>
         <Link to={`/reviews/${item.id}`} className="text-link">{item.report.title} · v{item.report.version}</Link>
-        <span>{item.review?.status === 'SUBMITTED' ? t("已提交") : item.review ? t("草稿") : t("待评审")}</span>
+        <span>{t(reviewLabel(item.review))}</span>
       </li>)}</ul>
     </section>}
   </>
@@ -156,12 +169,12 @@ function ReviewForm({ assignment, csrf, refresh }: Readonly<{ assignment: Assign
         disabled={locked || save.isPending} onChange={event => setComment(event.target.value)} /></label>
       {save.error && <Feedback error={save.error} />}
       {conflict && !locked && <>
-        <p role="status">{t("服务端评分已更新至修订")} {currentRevision}。</p>
+        <output>{t("服务端评分已更新至修订")} {currentRevision}。</output>
         {assignment.review?.scores && <dl>{criteria.map(key => <div key={key}><dt>{t(rubric[key])}</dt><dd>{assignment.review?.scores?.[key]}</dd></div>)}</dl>}
         {assignment.review?.comment && <p className="report-content">{assignment.review.comment}</p>}
         <button className="button secondary" onClick={() => { setRevision(currentRevision); save.reset() }}>{t("保留输入并采用最新修订号")}</button>
       </>}
-      {save.data?.status === 'DRAFT' && <p role="status">{t("草稿已保存。")}</p>}
+      {save.data?.status === 'DRAFT' && <output>{t("草稿已保存。")}</output>}
       {!locked && <div className="row-actions">
         <button className="button secondary" disabled={!writable} onClick={() => save.mutate('DRAFT')}>{t("保存草稿")}</button>
         <button className="button primary" disabled={!writable || !complete} onClick={() => {

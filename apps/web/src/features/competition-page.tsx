@@ -11,6 +11,7 @@ export function CompetitionPage() {
   const competition = useCompetition()
   const session = useQuery(sessionQuery)
   const settings = competition.state?.settings
+  const scheduleNotice = competition.state ? t("正式赛程尚未公布。") : t("正在核对赛程…")
   const events = [
     [t("验证截止"), settings?.validation_deadline], [t("正式数据就绪"), settings?.official_ready_at],
     [t("报告截止"), settings?.report_deadline], [t("报告补交截止"), settings?.report_supplement_deadline],
@@ -19,7 +20,7 @@ export function CompetitionPage() {
     <header className="page-heading workspace-heading"><h1>{t("赛事总览")}</h1><CompetitionStatus competition={competition} /></header>
     <section className="notice-board"><div className="panel-heading"><Megaphone size={19} /><h2>{t("赛事公告")}</h2></div>
       <article><h3>{t("赛程通知")}</h3><p>{settings ? t("策略验证将于 {0}（北京时间）截止。", formatTime(settings.validation_deadline)) :
-        competition.state ? t("正式赛程尚未公布。") : t("正在核对赛程…")}</p></article>
+        scheduleNotice}</p></article>
       <article><h3>{t("参赛须知")}</h3><p>{t("选手在验证集上迭代策略，封榜前由队长确认最终版本。正式测试成绩与研究报告共同计入总成绩。")}</p>
         {session.data?.kind === 'anonymous' && <Link className="text-link" to="/register">{t("使用邀请码注册")}</Link>}
       </article>

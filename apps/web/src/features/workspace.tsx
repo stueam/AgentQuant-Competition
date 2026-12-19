@@ -28,20 +28,39 @@ export type WorkspaceState = {
   control?: string
 }
 
+async function startValidation(
+  scope: string, csrf: string | undefined, keys: Map<string, string>, item: Submission, context: WorkspaceState,
+) {
+  const storageKey = validationStorageKey(scope, `request.${item.id}.${context.dataset}.${context.testWindow ?? 'quick'}`)
+  const key = keys.get(storageKey) ?? readLocal(storageKey)
+    ?? Array.from(crypto.getRandomValues(new Uint8Array(16)), byte => byte.toString(16).padStart(2, '0')).join('')
+  keys.set(storageKey, key)
+  writeLocal(storageKey, key)
+  const clear = () => { keys.delete(storageKey); writeLocal(storageKey, null) }
+  try {
+    const run = await api.start({ submission_id: item.id, dataset_id: context.dataset, test_window: context.testWindow ?? 'quick' }, key, csrf)
+    clear()
+    return run
+  } catch (error) {
+    if (error instanceof ApiError && error.status >= 400 && error.status < 500 && error.status !== 408) clear()
+    throw error
+  }
+}
+
 export function Workspace() {
   const { t } = useLanguage()
   const { scope, csrf, workspace: previousWorkspace } = useOutletContext<ValidationContext>()
   const location = useLocation()
   const navigationType = useNavigationType()
   const incoming = location.state as { workspace?: WorkspaceState; selected?: Submission; scope?: string } | null
-  const restored = incoming?.workspace?.scope === scope ? incoming.workspace
-    : navigationType === 'POP' ? previousWorkspace.current : undefined
+  const previous = navigationType === 'POP' ? previousWorkspace.current : undefined
+  const restored = incoming?.workspace?.scope === scope ? incoming.workspace : previous
   const navigate = useNavigate()
   const client = useQueryClient()
   const catalog = useQuery(catalogQuery)
   const competition = useCompetition(scope !== 'demo')
-  const [selected, choose] = useState(restored?.selected ?? (incoming?.scope === scope ? incoming.selected : undefined))
-  const [datasetChoice, setDataset] = useState(restored?.dataset ?? '')
+  const [selected, setSelected] = useState(restored?.selected ?? (incoming?.scope === scope ? incoming.selected : undefined))
+  const [datasetChoice, setDatasetChoice] = useState(restored?.dataset ?? '')
   const [testWindow, setTestWindow] = useState<'quick' | 'full'>(restored?.testWindow ?? 'quick')
   const [page, setPage] = useState(restored?.page ?? 0)
   const [editing, setEditing] = useState(false)
@@ -49,7 +68,7 @@ export function Workspace() {
   const uploadButton = useRef<HTMLButtonElement>(null)
   const baselineButton = useRef<HTMLButtonElement>(null)
   const [name, setName] = useState('')
-  const [baselineChoice, setBaseline] = useState('')
+  const [baselineChoice, setBaselineChoice] = useState('')
   const teamDatasets = useQuery(validationDatasetsQuery(scope))
   const datasets = scope === 'demo' ? catalog.data?.datasets : teamDatasets.data
   const dataset = datasets?.find(item => item.id === datasetChoice)?.id ?? datasets?.find(item => item.id === 'synthetic-year-v1')?.id ?? datasets?.[0]?.id ?? ''
@@ -92,7 +111,7 @@ export function Workspace() {
     onSuccess: (submission) => {
       client.invalidateQueries({ queryKey: ['participant', scope, 'submissions'] })
       if (!live.current) return
-      choose(submission)
+      setSelected(submission)
       setName('')
       setEditing(false)
       baselineButton.current?.focus()
@@ -102,22 +121,8 @@ export function Workspace() {
     onError: refreshStage,
   })
   const start = useMutation({
-    mutationFn: async ({ item, context }: { item: Submission; context: WorkspaceState }) => {
-      const storageKey = validationStorageKey(scope, `request.${item.id}.${context.dataset}.${context.testWindow ?? 'quick'}`)
-      const key = keys.current.get(storageKey) ?? readLocal(storageKey)
-        ?? Array.from(crypto.getRandomValues(new Uint8Array(16)), byte => byte.toString(16).padStart(2, '0')).join('')
-      keys.current.set(storageKey, key)
-      writeLocal(storageKey, key)
-      const clear = () => { keys.current.delete(storageKey); writeLocal(storageKey, null) }
-      try {
-        const run = await api.start({ submission_id: item.id, dataset_id: context.dataset, test_window: context.testWindow ?? 'quick' }, key, csrf)
-        clear()
-        return run
-      } catch (error) {
-        if (error instanceof ApiError && error.status >= 400 && error.status < 500 && error.status !== 408) clear()
-        throw error
-      }
-    },
+    mutationFn: ({ item, context }: { item: Submission; context: WorkspaceState }) =>
+      startValidation(scope, csrf, keys.current, item, context),
     onSuccess: (run, { item, context }) => {
       rememberRun(scope, run.id, run.created_at)
       writeLocal(validationStorageKey(scope, `recent.${item.id}`), run.id)
@@ -139,6 +144,8 @@ export function Workspace() {
   const mayRun = selected && dataset && (competition.open || uncertain || recoverable) && !start.isPending
   const quota = start.error instanceof ApiError && start.error.code === 'VALIDATION_LIMIT'
   const hasVersions = !!selected || !!submissions.data?.length || page > 0
+  const startLabel = testWindow === 'quick' ? '开始快速测试' : '开始完整测试'
+  const actionLabel = uncertain || recoverable ? '核实或重试' : startLabel
   const uploadPending = !!csrf && !!readLocal(validationStorageKey(scope, 'zip-registration'))
 
   return (
@@ -169,7 +176,7 @@ export function Workspace() {
           <label className="dataset-label" htmlFor="dataset">{t("验证数据")}</label>
           <CatalogSelect id="dataset" label={t("验证数据")} entries={datasets} value={dataset}
             placeholder={t("暂无可用数据集")} disabled={start.isPending} showId
-            onChange={value => { setDataset(value); start.reset() }} />
+            onChange={value => { setDatasetChoice(value); start.reset() }} />
           <fieldset className="test-window-options" disabled={start.isPending}>
             <legend>{t('测试周期')}</legend>
             <label htmlFor="window-quick" aria-label={t('2 个月快速测试')} data-selected={testWindow === 'quick'}><input id="window-quick" type="radio" name="test-window" value="quick" checked={testWindow === 'quick'} onChange={() => { setTestWindow('quick'); start.reset() }} />
@@ -187,7 +194,7 @@ export function Workspace() {
               starting.current = true
               start.mutate({ item: selected, context: workspace('start-validation') })
             }}>
-            <Play size={16} aria-hidden="true" />{start.isPending ? t("正在发起…") : uncertain || recoverable ? t("核实或重试") : t(testWindow === 'quick' ? '开始快速测试' : '开始完整测试')}
+            <Play size={16} aria-hidden="true" />{start.isPending ? t("正在发起…") : t(actionLabel)}
           </button>
           {scope !== 'demo' && competition.state && <small>{t("每队每日验证上限")} · {competition.state.settings?.daily_validation_limit ?? 20}</small>}
         </section>}
@@ -213,7 +220,7 @@ export function Workspace() {
           }}>
             <label htmlFor="baseline">{t("内置策略")}</label>
             <CatalogSelect id="baseline" label={t("内置策略")} entries={catalog.data?.baselines} value={baseline}
-              placeholder={t("暂无可选策略")} disabled={save.isPending} onChange={setBaseline} />
+              placeholder={t("暂无可选策略")} disabled={save.isPending} onChange={setBaselineChoice} />
             {scope !== 'demo' && catalog.error && <Feedback error={catalog.error} retry={() => { catalog.refetch() }} />}
             <label htmlFor="submission-name">{t("提交名称")}</label>
             <input id="submission-name" required maxLength={80} value={name}
@@ -223,7 +230,7 @@ export function Workspace() {
               {save.isPending ? t("正在保存…") : t("保存提交")}
             </button>
           </form>}
-          {save.isSuccess && <p className="success-message" role="status">{t("已保存 ·")} {versionLabel(save.data)}</p>}
+          {save.isSuccess && <output className="success-message">{t("已保存 ·")} {versionLabel(save.data)}</output>}
           {submissions.isPending && <Loading>{t("正在读取提交记录…")}</Loading>}
           {submissions.isError && <Feedback error={submissions.error} retry={() => { submissions.refetch() }} />}
           {submissions.data?.length === 0 && <div className="empty history-empty">
@@ -236,19 +243,21 @@ export function Workspace() {
               {submissions.data.slice(0, pageSize).map(item => {
                 const source = item.source
                 const baselineName = source.kind === 'baseline' && catalog.data?.baselines.find(b => b.id === source.baseline_id)?.name
+                const translatedName = baselineName && t(baselineName)
                 const task = readLocal(validationStorageKey(scope, `recent.${item.id}`))
                 const control = `recent-${item.id}`
+                const sourceLabel = source.kind === 'archive' ? t("自定义 ZIP") : t("内置 · {0}", translatedName || source.baseline_id)
                 const active = selected?.id === item.id
                 return <li key={item.id} className="submission-row" data-selected={active}>
                   <label className="submission-choice">
                     <input className="sr-only" type="radio" name="submission" checked={active} disabled={start.isPending}
                       aria-label={t("选择 {0} {1}", item.name, versionLabel(item))}
-                      onChange={() => { start.reset(); choose(item) }} />
+                      onChange={() => { start.reset(); setSelected(item) }} />
                     <span className="choice-mark" aria-hidden="true">{active && <Check size={13} strokeWidth={3} />}</span>
                     <span className="submission-info">
                       <span className="submission-title"><strong>{item.name}</strong><code title={versionLabel(item)}>{item.version == null ? item.id.slice(0, 8) : versionLabel(item)}</code></span>
                       <span className="submission-meta">
-                        <span>{source.kind === 'archive' ? t("自定义 ZIP") : t("内置 · {0}", baselineName ? t(baselineName) : source.baseline_id)}</span>
+                        <span>{sourceLabel}</span>
                         <time dateTime={item.created_at}>{formatTime(item.created_at)}</time>
                       </span>
                     </span>
@@ -284,7 +293,7 @@ export function Workspace() {
       </div>
       {uploading && <UploadDialog onClose={saved => {
         setUploading(false)
-        if (saved) { choose(saved); setPage(0); start.reset() }
+        if (saved) { setSelected(saved); setPage(0); start.reset() }
         requestAnimationFrame(() => uploadButton.current?.focus())
       }} />}
     </>
