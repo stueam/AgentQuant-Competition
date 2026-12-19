@@ -16,7 +16,7 @@ export function Feedback({ error, retry }: Readonly<{ error: Error; retry?: () =
 
 export function Loading({ children }: Readonly<{ children: ReactNode }>) {
   const { t } = useLanguage()
-  return <p className="loading" role="status"><span className="spinner" aria-hidden="true" />{typeof children === 'string' ? t(children) : children}</p>
+  return <output className="loading"><span className="spinner" aria-hidden="true" />{typeof children === 'string' ? t(children) : children}</output>
 }
 
 // Make the labelled region keyboard-scrollable when its table extends beyond the viewport.

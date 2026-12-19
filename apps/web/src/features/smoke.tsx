@@ -33,8 +33,8 @@ export function SmokeTest({ scope, id, csrf, open }: Readonly<{ scope: string; i
     disabled={start.isPending || (!requestKey && (!query.data?.configured || query.isError || query.data.passed || isPending(latest ?? undefined) || !open))}
     onClick={() => start.mutate()}><FlaskConical size={15} />{requestKey ? t("核实试运行请求") : t("沙箱试运行")}</button>
     {query.data && !query.data.configured && <p>{t("策略沙箱尚未配置")}</p>}
-    {status && <p role="status">{({ QUEUED: t("等待沙箱"), RUNNING: t("沙箱运行中"), SUCCEEDED: t("已完成"), FAILED: t("试运行失败") })[status]} {latest?.error && t(latest.error.message)}</p>}
-    {query.data?.passed && <p role="status">{t("试运行已通过")}</p>}
+    {status && <output>{({ QUEUED: t("等待沙箱"), RUNNING: t("沙箱运行中"), SUCCEEDED: t("已完成"), FAILED: t("试运行失败") })[status]} {latest?.error && t(latest.error.message)}</output>}
+    {query.data?.passed && <output>{t("试运行已通过")}</output>}
     {start.error && <Feedback error={start.error} />}{query.error && <Feedback error={query.error} retry={() => { query.refetch() }} />}
   </div>
 }

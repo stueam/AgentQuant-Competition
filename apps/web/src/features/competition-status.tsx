@@ -48,7 +48,7 @@ export function CompetitionStatus({ competition, demo }: Readonly<{ competition:
   if (demo) return <p className="demo-context"><FlaskConical size={15} aria-hidden="true" />{t("匿名演示")}</p>
   return <>
     {state && <span className="phase-badge"><span className="status-dot" />{t(phases[state.phase])}</span>}
-    {state?.phase === 'validation' && !open && !query.isError && <p role="status">{t("正在核实截止状态")}</p>}
+    {state?.phase === 'validation' && !open && !query.isError && <output>{t("正在核实截止状态")}</output>}
     {query.isError && <Feedback error={query.error} retry={() => { query.refetch() }} />}
   </>
 }

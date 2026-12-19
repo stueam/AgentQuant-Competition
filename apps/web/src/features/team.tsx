@@ -1,3 +1,4 @@
+import { textField } from '../form-data'
 import { useLanguage } from '../i18n'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { ArrowRight, Copy, UserPlus, UsersRound } from 'lucide-react'
@@ -112,7 +113,7 @@ function TeamDetails({ identity, onTransfer, teamId, inviteCode, returnTo }: Rea
           try { await navigator.clipboard.writeText(inviteCode); setCopied('已复制组队码') }
           catch { setCopied('请选择并复制上方组队码') }
         }}><Copy size={15} />{t("复制组队码")}</button>
-        {copied && <p role="status">{t(copied)}</p>}
+        {copied && <output>{t(copied)}</output>}
       </> : <p>{identity.captain ? t("请使用建队时保存的组队码邀请队友。服务端仅在建队时返回原码。") : t("请向队长获取组队码。")}</p>}
       <p className="muted">{t("队友登录参赛账号后，在「我的队伍」中输入组队码即可加入。")}</p>
     </section></div>
@@ -135,7 +136,7 @@ function TeamForms({ csrf, onTeam }: Readonly<{ csrf: string; onTeam: (team: Tea
 
   function submit(event: FormEvent<HTMLFormElement>, field: string, mutate: (value: string) => void) {
     event.preventDefault()
-    const value = String(new FormData(event.currentTarget).get(field)).trim()
+    const value = textField(new FormData(event.currentTarget), field).trim()
     if (value && !busy) mutate(value)
   }
 

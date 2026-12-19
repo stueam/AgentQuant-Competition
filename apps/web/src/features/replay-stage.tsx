@@ -1,7 +1,7 @@
 import { useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { TrendingDown, TrendingUp } from 'lucide-react'
 import type { ReplayMarket, Result } from '../api'
-import { formatDecimal, formatInteger } from '../format'
+import { formatDecimal, formatInteger, signPrefix } from '../format'
 import { useLanguage } from '../i18n'
 import { useReplayPalette } from './replay-chart'
 import { riskLabels } from './financing'
@@ -224,7 +224,7 @@ export function ReplayStage({ market, result, asset, cursor, frameStart, equityB
       {!buys.length && !sells.length && <span className="stage-hold">{t('无成交')}</span>}
     </div>
     <div className="stage-profit"><span>{t('账户累计盈亏（元）')}</span>
-      <strong data-testid="stage-profit" data-value={profit.toFixed(2)}>{profit > 0 ? '+' : profit < 0 ? '−' : ''}{formatDecimal(Math.abs(profit))}</strong>
+      <strong data-testid="stage-profit" data-value={profit.toFixed(2)}>{signPrefix(profit)}{formatDecimal(Math.abs(profit))}</strong>
       <span>{t('收益率 {0}%', formatDecimal(profit / initial * 100))}</span>
     </div>
     {account?.financing_enabled && <dl className="account-summary stage-financing" data-testid="stage-financing">

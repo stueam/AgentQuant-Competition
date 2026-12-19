@@ -25,6 +25,15 @@ export function ReplayEvents({ date, result, onAsset, previous, next }: Readonly
   const shortfalls = result.order_shortfalls?.filter(item => item.trading_date === date) ?? []
   const actions = result.adjustments?.filter(item => item.trading_date === date) ?? []
   const financing = result.financing?.filter(item => item.trading_date === date) ?? []
+  function renderDecision() {
+    if (!decision) return <p className="muted">{t('无决策记录')}</p>
+    if (decision.action === 'KEEP') return <p>{t('保持当前策略指令')}</p>
+    if (!decision.weights.length) return <p>{t('目标为空，清仓')}</p>
+    return <ul>{decision.weights.map(item => <li key={item.asset_id}>
+      <button className="text-link" onClick={() => onAsset(item.asset_id)}>{item.asset_id}</button>
+      <span>{t('目标权重 {0}%', formatDecimal(item.weight_bps / 100))}</span>
+    </li>)}</ul>
+  }
   return <section className="replay-events" aria-label={t('当日 Trace')}>
     <header><h3>{t('当日 Trace')}</h3><time dateTime={date}>{date}</time>
       <nav aria-label={t('事件跳转')}>
@@ -35,13 +44,7 @@ export function ReplayEvents({ date, result, onAsset, previous, next }: Readonly
     <p className="muted">{t('事件跳转包含调仓决策、成交、未成交和公司行动。收盘决策用于下一交易日。')}</p>
     <div className="replay-event-grid" key={date}>
       <div><h4>{t('收盘决策')}</h4>
-        {!decision ? <p className="muted">{t('无决策记录')}</p> : decision.action === 'KEEP'
-          ? <p>{t('保持当前策略指令')}</p>
-          : decision.weights.length === 0 ? <p>{t('目标为空，清仓')}</p>
-          : <ul>{decision.weights.map(item => <li key={item.asset_id}>
-            <button className="text-link" onClick={() => onAsset(item.asset_id)}>{item.asset_id}</button>
-            <span>{t('目标权重 {0}%', formatDecimal(item.weight_bps / 100))}</span>
-          </li>)}</ul>}
+        {renderDecision()}
       </div>
       {(decision?.financing || decision?.financing_mode) && <div><h4>{t('玩家融资指令')}</h4>
         {decision.financing_mode && <p>{t('融资模式')} · {t(decision.financing_mode === 'manual' ? '自主' : '自动')}</p>}
@@ -49,14 +52,14 @@ export function ReplayEvents({ date, result, onAsset, previous, next }: Readonly
           {'amount' in decision.financing && <> · {formatDecimal(decision.financing.amount)}</>}</p>}
       </div>}
       <div><h4>{t('未成交委托')}</h4>
-        {!shortfalls.length ? <p className="muted">{t('无未成交记录')}</p> : <ul>{shortfalls.map((item, index) => <li key={index}>
+        {!shortfalls.length ? <p className="muted">{t('无未成交记录')}</p> : <ul>{shortfalls.map(item => <li key={`${item.asset_id}:${item.side}:${item.reason}`}>
           <button className="text-link" onClick={() => onAsset(item.asset_id)}>{item.asset_id}</button>
           <span>{t(item.source === 'RISK_CONTROL' ? '系统强平' : item.side === 'BUY' ? '买入' : '卖出')} · {t('{0} 股', formatInteger(item.shares))}</span>
           <span>{t(reasons[item.reason] ?? item.reason)}</span>
         </li>)}</ul>}
       </div>
       <div><h4>{t('公司行动')}</h4>
-        {!actions.length ? <p className="muted">{t('无公司行动记录')}</p> : <ul>{actions.map((item, index) => <li key={index}>
+        {!actions.length ? <p className="muted">{t('无公司行动记录')}</p> : <ul>{actions.map(item => <li key={`${item.action_id}:${item.kind}`}>
           <button className="text-link" onClick={() => onAsset(item.asset_id)}>{item.asset_id}</button>
           <span>{t(adjustments[item.kind])}</span>
           <span>{t('现金 {0} · 应收 {1} · 股数 {2}', formatDecimal(item.cash_delta), formatDecimal(item.receivable_delta), formatInteger(item.shares_delta))}</span>

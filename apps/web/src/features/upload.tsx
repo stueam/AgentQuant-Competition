@@ -97,13 +97,14 @@ export function UploadDialog({ onClose }: Readonly<{ onClose: (selected?: Submis
     if (!next && fileInput.current) fileInput.current.value = ''
   }
 
+  const transferLabel = recover || id ? t("核实或继续上传") : t("上传并校验")
   return (
     <dialog className="upload-dialog" ref={dialog} aria-labelledby="upload-title"
       onCancel={event => { event.preventDefault(); if (!transfer.isPending && !save.isPending) onClose(save.data) }}>
       <header className="dialog-heading"><h2 id="upload-title">{t("上传策略 ZIP")}</h2>
         <button type="button" className="pref-button" aria-label={t("关闭")} disabled={transfer.isPending || save.isPending} onClick={() => onClose(save.data)}><X size={18} /></button></header>
       {competition.query.error && <Feedback error={competition.query.error} retry={() => { competition.query.refetch() }} />}
-      {competition.state && !competition.open && <p role="status">{t("验证提交已截止")}</p>}
+      {competition.state && !competition.open && <output>{t("验证提交已截止")}</output>}
       <section className="submission-form upload-form" onDragOver={event => event.preventDefault()}
         onDrop={event => { event.preventDefault(); pick(event.dataTransfer.files[0]) }}>
         <p>{t("ZIP 根目录放置 manifest.json 和入口文件。压缩包最多 2 MiB，解压最多 16 MiB、128 项。")}</p>
@@ -126,7 +127,7 @@ export function UploadDialog({ onClose }: Readonly<{ onClose: (selected?: Submis
         <div className="row-actions">
           <button type="button" className="button primary" disabled={(!file && !id) || transfer.isPending || upload?.status === 'READY'
             || (!competition.open && !id)} onClick={() => transfer.mutate()}>
-            {transfer.isPending ? t("正在上传与校验…") : recover || id ? t("核实或继续上传") : t("上传并校验")}
+            {transfer.isPending ? t("正在上传与校验…") : transferLabel}
           </button>
           {file && <button type="button" className="button secondary" disabled={transfer.isPending || save.isPending} onClick={() => pick()}> {t("清除本地文件")} </button>}
         </div>
@@ -140,7 +141,7 @@ export function UploadDialog({ onClose }: Readonly<{ onClose: (selected?: Submis
             {save.isError && <Feedback error={save.error} />}
             {save.isError && <button type="button" className="text-link" onClick={() => onClose()}>{t("核对提交历史")}</button>}
             <button className="button primary" disabled={!competition.open || !name.trim() || save.isPending || save.isSuccess}>{t("保存 ZIP 版本")}</button>
-            {save.data && <p role="status">{t("已保存 v")}{save.data.version} · <button type="button" className="text-link" onClick={() => onClose(save.data)}>{t("前往策略验证")}</button></p>}
+            {save.data && <output>{t("已保存 v")}{save.data.version} · <button type="button" className="text-link" onClick={() => onClose(save.data)}>{t("前往策略验证")}</button></output>}
           </form>
         )}
       </section>
