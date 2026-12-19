@@ -246,10 +246,10 @@ export function ReplayStage({ market, result, asset, cursor, frameStart, equityB
         <span className="stage-close">{t(market.full_quotes ? '收 {0}' : '估值 {0}', formatDecimal(selectedQuote.close))}</span>
       )}
     </div>
-    <div className="stage-charts">
-      <canvas ref={overviewCanvas} className={`stage-chart stage-chart-overview${playing ? '' : ' is-visible'}`} role="img" aria-label={chartLabel} aria-hidden={playing} />
-      <canvas ref={playbackCanvas} className={`stage-chart stage-chart-playback${playing ? ' is-visible' : ''}`} role="img" aria-label={chartLabel} aria-hidden={!playing} />
-    </div>
+    <figure className="stage-charts" aria-label={chartLabel}>
+      <canvas ref={overviewCanvas} className={`stage-chart stage-chart-overview${playing ? '' : ' is-visible'}`} aria-hidden="true" />
+      <canvas ref={playbackCanvas} className={`stage-chart stage-chart-playback${playing ? ' is-visible' : ''}`} aria-hidden="true" />
+    </figure>
     <div className="stage-events" data-testid="stage-events" aria-label={t('账户成交')}>
       {buys.length > 0 && <div className="stage-fill stage-buy"><TrendingUp size={32} aria-hidden="true" /><strong>{t('买入')}</strong><span>{t('{0} 笔成交', formatInteger(buys.length))}</span></div>}
       {sells.length > 0 && <div className="stage-fill stage-sell"><TrendingDown size={32} aria-hidden="true" /><strong>{t('卖出')}</strong><span>{t('{0} 笔成交', formatInteger(sells.length))}</span></div>}
