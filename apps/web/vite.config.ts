@@ -10,6 +10,7 @@ export default defineConfig({
       allow: [
         searchForWorkspaceRoot(fileURLToPath(new URL('.', import.meta.url))),
         fileURLToPath(new URL('../../entrants/agentquant-strategy-v1.zip', import.meta.url)),
+        fileURLToPath(new URL('../../entrants/agentquant-manual-financing-v1.zip', import.meta.url)),
         fileURLToPath(new URL('../../entrants/sample-trace.jsonl', import.meta.url)),
       ],
     },
