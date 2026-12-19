@@ -247,8 +247,8 @@ export function ReplayStage({ market, result, asset, cursor, frameStart, equityB
       )}
     </div>
     <figure className="stage-charts" aria-label={chartLabel}>
-      <canvas ref={overviewCanvas} className={`stage-chart stage-chart-overview${playing ? '' : ' is-visible'}`} aria-hidden="true" />
-      <canvas ref={playbackCanvas} className={`stage-chart stage-chart-playback${playing ? ' is-visible' : ''}`} aria-hidden="true" />
+      <canvas ref={overviewCanvas} className={`stage-chart stage-chart-overview${playing ? '' : ' is-visible'}`} inert />
+      <canvas ref={playbackCanvas} className={`stage-chart stage-chart-playback${playing ? ' is-visible' : ''}`} inert />
     </figure>
     <div className="stage-events" data-testid="stage-events" aria-label={t('账户成交')}>
       {buys.length > 0 && <div className="stage-fill stage-buy"><TrendingUp size={32} aria-hidden="true" /><strong>{t('买入')}</strong><span>{t('{0} 笔成交', formatInteger(buys.length))}</span></div>}
