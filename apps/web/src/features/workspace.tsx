@@ -1,7 +1,7 @@
 import { useLanguage } from '../i18n'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { ArrowUpRight, Check, FileCode, FolderOpen, Play, Plus, SlidersHorizontal, Upload } from 'lucide-react'
-import { useLayoutEffect, useRef, useState } from 'react'
+import { useLayoutEffect, useRef, useState, type Ref } from 'react'
 import { Link, useLocation, useNavigate, useNavigationType, useOutletContext } from 'react-router-dom'
 import { api, ApiError } from '../api'
 import type { Submission } from '../api'
@@ -28,6 +28,47 @@ export type WorkspaceState = {
   control?: string
 }
 
+type ValidationRequest = { item: Submission; context: WorkspaceState }
+
+function useWorkspaceHistory(scope: string, previousWorkspace: ValidationContext['workspace']) {
+  const location = useLocation()
+  const navigationType = useNavigationType()
+  const incoming = location.state as { workspace?: WorkspaceState; selected?: Submission; scope?: string } | null
+  const previous = navigationType === 'POP' ? previousWorkspace.current : undefined
+  const restored = incoming?.workspace?.scope === scope ? incoming.workspace : previous
+  const initialSelection = restored?.selected ?? (incoming?.scope === scope ? incoming.selected : undefined)
+  return { restored, initialSelection }
+}
+
+function validationAction(
+  start: { error: Error | null; variables?: ValidationRequest; isPending: boolean },
+  scope: string, selected: Submission | undefined, dataset: string, testWindow: 'quick' | 'full', open: boolean,
+) {
+  const { error, variables } = start
+  const uncertain = error && variables?.item.id === selected?.id && variables?.context.dataset === dataset
+    && variables.context.testWindow === testWindow && (!(error instanceof ApiError) || error.status >= 500 || error.status === 408)
+  const recoverable = selected && dataset && readLocal(validationStorageKey(scope, `request.${selected.id}.${dataset}.${testWindow}`))
+  const mayRun = selected && dataset && (open || uncertain || recoverable) && !start.isPending
+  const quota = error instanceof ApiError && error.code === 'VALIDATION_LIMIT'
+  const startLabel = testWindow === 'quick' ? '开始快速测试' : '开始完整测试'
+  const actionLabel = uncertain || recoverable ? '核实或重试' : startLabel
+  return { uncertain, mayRun, quota, actionLabel }
+}
+
+function UploadAction({ scope, csrf, open, buttonRef, onOpen }: Readonly<{
+  scope: string; csrf?: string; open: boolean; buttonRef: Ref<HTMLButtonElement>; onOpen: () => void
+}>) {
+  const { t } = useLanguage()
+  const pending = !!csrf && !!readLocal(validationStorageKey(scope, 'zip-registration'))
+  if (!open && !pending) return null
+  if (!csrf) return <Link className="button upload-action" to="/login" state={{ returnTo: '/submissions/upload' }}>
+    <Upload size={16} aria-hidden="true" />{t("登录上传 ZIP")}
+  </Link>
+  return <button ref={buttonRef} className="button upload-action" aria-haspopup="dialog" onClick={onOpen}>
+    <Upload size={16} aria-hidden="true" />{pending ? t('继续上传') : t("上传策略 ZIP")}
+  </button>
+}
+
 async function startValidation(
   scope: string, csrf: string | undefined, keys: Map<string, string>, item: Submission, context: WorkspaceState,
 ) {
@@ -50,16 +91,12 @@ async function startValidation(
 export function Workspace() {
   const { t } = useLanguage()
   const { scope, csrf, workspace: previousWorkspace } = useOutletContext<ValidationContext>()
-  const location = useLocation()
-  const navigationType = useNavigationType()
-  const incoming = location.state as { workspace?: WorkspaceState; selected?: Submission; scope?: string } | null
-  const previous = navigationType === 'POP' ? previousWorkspace.current : undefined
-  const restored = incoming?.workspace?.scope === scope ? incoming.workspace : previous
+  const { restored, initialSelection } = useWorkspaceHistory(scope, previousWorkspace)
   const navigate = useNavigate()
   const client = useQueryClient()
   const catalog = useQuery(catalogQuery)
   const competition = useCompetition(scope !== 'demo')
-  const [selected, setSelected] = useState(restored?.selected ?? (incoming?.scope === scope ? incoming.selected : undefined))
+  const [selected, setSelected] = useState(initialSelection)
   const [datasetChoice, setDatasetChoice] = useState(restored?.dataset ?? '')
   const [testWindow, setTestWindow] = useState<'quick' | 'full'>(restored?.testWindow ?? 'quick')
   const [page, setPage] = useState(restored?.page ?? 0)
@@ -121,7 +158,7 @@ export function Workspace() {
     onError: refreshStage,
   })
   const start = useMutation({
-    mutationFn: ({ item, context }: { item: Submission; context: WorkspaceState }) =>
+    mutationFn: ({ item, context }: ValidationRequest) =>
       startValidation(scope, csrf, keys.current, item, context),
     onSuccess: (run, { item, context }) => {
       rememberRun(scope, run.id, run.created_at)
@@ -138,15 +175,8 @@ export function Workspace() {
     onSettled: () => { starting.current = false },
   })
   const archive = selected?.source.kind === 'archive'
-  const uncertain = start.error && start.variables?.item.id === selected?.id && start.variables?.context.dataset === dataset && start.variables?.context.testWindow === testWindow
-    && (!(start.error instanceof ApiError) || start.error.status >= 500 || start.error.status === 408)
-  const recoverable = selected && dataset && readLocal(validationStorageKey(scope, `request.${selected.id}.${dataset}.${testWindow}`))
-  const mayRun = selected && dataset && (competition.open || uncertain || recoverable) && !start.isPending
-  const quota = start.error instanceof ApiError && start.error.code === 'VALIDATION_LIMIT'
+  const { uncertain, mayRun, quota, actionLabel } = validationAction(start, scope, selected, dataset, testWindow, competition.open)
   const hasVersions = !!selected || !!submissions.data?.length || page > 0
-  const startLabel = testWindow === 'quick' ? '开始快速测试' : '开始完整测试'
-  const actionLabel = uncertain || recoverable ? '核实或重试' : startLabel
-  const uploadPending = !!csrf && !!readLocal(validationStorageKey(scope, 'zip-registration'))
 
   return (
     <>
@@ -190,7 +220,7 @@ export function Workspace() {
           {uncertain && <p className="muted">{t("结果待核实。重试将复用原请求。")}</p>}
           <button id="start-validation" type="button" className="button primary" aria-disabled={!mayRun}
             onClick={() => {
-              if (!mayRun || starting.current) return
+              if (!selected || !mayRun || starting.current) return
               starting.current = true
               start.mutate({ item: selected, context: workspace('start-validation') })
             }}>
@@ -203,10 +233,7 @@ export function Workspace() {
           <div className="history-head">
             <h2 id="history-title">{t("提交历史")}</h2>
             <div className="submission-actions">
-              {(competition.open || uploadPending) && (csrf ? <button ref={uploadButton} className="button upload-action" aria-haspopup="dialog" onClick={() => setUploading(true)}>
-                <Upload size={16} aria-hidden="true" />{uploadPending ? t('继续上传') : t("上传策略 ZIP")}
-              </button> : <Link className="button upload-action" to="/login" state={{ returnTo: '/submissions/upload' }}>
-                <Upload size={16} aria-hidden="true" />{t("登录上传 ZIP")}</Link>)}
+              <UploadAction scope={scope} csrf={csrf} open={competition.open} buttonRef={uploadButton} onOpen={() => setUploading(true)} />
               {(competition.open || editing) && <button type="button" ref={baselineButton} className="button secondary" aria-expanded={editing}
                 aria-controls="baseline-form" disabled={!competition.open || save.isPending}
                 onClick={() => { setEditing(!editing); save.reset() }}>
