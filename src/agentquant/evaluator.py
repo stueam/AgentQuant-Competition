@@ -4,7 +4,7 @@ from collections.abc import Callable
 from dataclasses import dataclass, field
 from datetime import date
 from decimal import Decimal
-from typing import Annotated, Literal
+from typing import TYPE_CHECKING, Annotated, Literal
 
 from pydantic import AwareDatetime, Field, TypeAdapter, model_validator
 
@@ -15,6 +15,9 @@ from .contracts import (
 )
 from .sdk import Contract, Decision, FactorValue, Position, Snapshot, Strategy, StrategyContext, Target
 from .trading_rules import BASIS_POINTS, Rules, TradingCosts
+
+if TYPE_CHECKING:
+    from .financing import MarginAccount
 
 Price = Annotated[Decimal, Field(gt=0)]
 decision_adapter = TypeAdapter(Decision)
@@ -217,147 +220,158 @@ class CorporateLedger:
         return paid
 
 
-def evaluate(
-    dataset: Dataset, strategy: Strategy, rules: Rules, seed: int = 0,
-    *, on_progress: Callable[[date], None] | None = None,
-) -> EvaluationResult:
-    from .financing import MarginAccount
-    cash = rules.money(rules.initial_cash)
-    holdings: dict[str, int] = {}
-    marks: dict[str, Decimal] = {}
-    orders: dict[str, int] = {}
-    equity: list[EquityPoint] = []
-    trades: list[Trade] = []
-    shortfalls: list[OrderShortfall] = []
-    accounts: list[AccountDay] = []
-    decisions: list[DecisionDay] = []
-    ledger = CorporateLedger()
-    margin = MarginAccount(cash, holdings, marks, ledger, rules)
-    financing_request = None
-    financing_mode = None
-    events_by_date: dict[date, list[CorporateAction]] = {}
-    for event in dataset.corporate_actions:
-        events_by_date.setdefault(event.effective_date, []).append(event)
-    strategy.initialize(StrategyContext(seed=seed))
+@dataclass
+class _Portfolio:
+    rules: Rules
+    margin: "MarginAccount" = field(init=False)
+    pending: Decision | None = None
+    holdings: dict[str, int] = field(default_factory=dict)
+    marks: dict[str, Decimal] = field(default_factory=dict)
+    orders: dict[str, int] = field(default_factory=dict)
+    trades: list[Trade] = field(default_factory=list)
+    shortfalls: list[OrderShortfall] = field(default_factory=list)
+    ledger: CorporateLedger = field(default_factory=CorporateLedger)
 
-    for index, day in enumerate(dataset.days):
-        margin.phase = "OPEN"
-        if rules.financing_enabled and index:
-            margin.accrue(day.trading_date, (day.trading_date - dataset.days[index - 1].trading_date).days - 1)
-        market = {row.asset_id: row for row in day.market}
-        cash += ledger.apply(day, events_by_date.get(day.trading_date, []), holdings, marks, orders, shortfalls, rules)
-        for asset in ledger.settled & market.keys():
+    def __post_init__(self) -> None:
+        from .financing import MarginAccount
+        self.margin = MarginAccount(
+            self.rules.money(self.rules.initial_cash), self.holdings, self.marks, self.ledger, self.rules,
+        )
+
+    def open_session(
+        self, day: MarketDay, market: dict[str, MarketRow], events: list[CorporateAction], previous: date | None,
+    ) -> None:
+        rules = self.rules
+        self.margin.phase = "OPEN"
+        if rules.financing_enabled and previous is not None:
+            self.margin.accrue(day.trading_date, (day.trading_date - previous).days - 1)
+        self.margin.cash += self.ledger.apply(day, events, self.holdings, self.marks, self.orders, self.shortfalls, rules)
+        for asset in self.ledger.settled & market.keys():
             row = market[asset]
             if row.in_universe or row.buyable or row.sellable:
                 raise MarketDataError(f"{day.trading_date}: settled security {asset} is still marked tradable")
         for action in day.actions:
-            asset = action.asset_id
-            quantity = orders.get(asset, 0)
-            if quantity and (action.share_multiplier != 1 or action.adjusted_mark is not None):
-                shortfalls.append(shortfall(day, asset, orders.pop(asset), "CORPORATE_ACTION"))
-            shares = holdings.get(asset, 0)
-            new_shares = Decimal(shares) * action.share_multiplier
-            remainder = new_shares % 1
-            if remainder and action.fractional_cash_price is None:
-                raise MarketDataError(f"{day.trading_date}: missing fractional settlement price for {asset}")
-            change = rules.money(shares * action.cash_per_share + remainder * (action.fractional_cash_price or 0))
-            cash += change
-            if shares and (change or int(new_shares) != shares):
-                ledger.adjustments.append(AccountAdjustment(
-                    trading_date=day.trading_date, action_id=f"{day.trading_date}:{asset}", asset_id=asset,
-                    kind="LEGACY_ACTION", cash_delta=change, shares_delta=int(new_shares) - shares,
-                ))
-            if int(new_shares):
-                holdings[asset] = int(new_shares)
-                if action.adjusted_mark is not None:
-                    marks[asset] = action.adjusted_mark
-                elif action.share_multiplier != 1:
-                    marks.pop(asset, None)
-            else:
-                holdings.pop(asset, None)
-                marks.pop(asset, None)
+            self._apply_legacy_action(day, action, rules)
 
-        bought_today: dict[str, int] = {}
+    def _apply_legacy_action(self, day: MarketDay, action: AccountAction, rules: Rules) -> None:
+        asset = action.asset_id
+        quantity = self.orders.get(asset, 0)
+        if quantity and (action.share_multiplier != 1 or action.adjusted_mark is not None):
+            self.shortfalls.append(shortfall(day, asset, self.orders.pop(asset), "CORPORATE_ACTION"))
+        shares = self.holdings.get(asset, 0)
+        new_shares = Decimal(shares) * action.share_multiplier
+        remainder = new_shares % 1
+        if remainder and action.fractional_cash_price is None:
+            raise MarketDataError(f"{day.trading_date}: missing fractional settlement price for {asset}")
+        change = rules.money(shares * action.cash_per_share + remainder * (action.fractional_cash_price or 0))
+        self.margin.cash += change
+        if shares and (change or int(new_shares) != shares):
+            self.ledger.adjustments.append(AccountAdjustment(
+                trading_date=day.trading_date, action_id=f"{day.trading_date}:{asset}", asset_id=asset,
+                kind="LEGACY_ACTION", cash_delta=change, shares_delta=int(new_shares) - shares,
+            ))
+        if int(new_shares):
+            self.holdings[asset] = int(new_shares)
+            if action.adjusted_mark is not None:
+                self.marks[asset] = action.adjusted_mark
+            elif action.share_multiplier != 1:
+                self.marks.pop(asset, None)
+        else:
+            self.holdings.pop(asset, None)
+            self.marks.pop(asset, None)
+
+    def execute_orders(self, day: MarketDay, market: dict[str, MarketRow], rules: Rules) -> dict[str, int]:
         if rules.financing_enabled:
-            margin.cash = cash
-            bought_today = margin.session(day, orders, trades, shortfalls, financing_request, financing_mode)
-            cash = margin.cash
-        opening_cash = cash
-        for asset, quantity in ([] if rules.financing_enabled else sorted(orders.items(), key=lambda item: (item[1] > 0, item[0]))):
+            return self.margin.session(
+                day, self.orders, self.trades, self.shortfalls,
+                self.pending.financing if self.pending else None,
+                self.pending.financing_mode if self.pending else None,
+            )
+        bought_today: dict[str, int] = {}
+        opening_cash = self.margin.cash
+        for asset, quantity in sorted(self.orders.items(), key=lambda item: (item[1] > 0, item[0])):
             row = market.get(asset)
             if row is None:
-                shortfalls.append(shortfall(day, asset, quantity, "OPEN_UNAVAILABLE"))
+                self.shortfalls.append(shortfall(day, asset, quantity, "OPEN_UNAVAILABLE"))
                 continue
-            budget = min(opening_cash, cash) if quantity > 0 and rules.execution_model == "next_open_cash_reserved" else cash
-            held = holdings.get(asset, 0)
-            sellable = held - ledger.locked_shares(asset)
+            budget = min(opening_cash, self.margin.cash) if quantity > 0 and rules.execution_model == "next_open_cash_reserved" else self.margin.cash
+            held = self.holdings.get(asset, 0)
+            sellable = held - self.ledger.locked_shares(asset)
             trade, missed, reason = execute_order(day.trading_date, row, quantity, budget, held, rules, sellable=sellable)
             if missed:
-                shortfalls.append(shortfall(day, asset, missed, reason))
+                self.shortfalls.append(shortfall(day, asset, missed, reason))
             if trade is None:
                 continue
-            trades.append(trade)
+            cash_change = self._book_trade(trade, rules)
             if trade.side == "BUY":
                 bought_today[asset] = trade.shares
-            change = trade.shares if trade.side == "BUY" else -trade.shares
-            cash_change = -rules.money(trade.price * change) - trade.fee
-            cash += cash_change
-            if trade.side == "BUY":
                 opening_cash += cash_change
-            shares = holdings.get(asset, 0) + change
-            if shares:
-                holdings[asset] = shares
-            else:
-                holdings.pop(asset, None)
+        return bought_today
 
+    def _book_trade(self, trade: Trade, rules: Rules) -> Decimal:
+        asset = trade.asset_id
+        self.trades.append(trade)
+        change = trade.shares if trade.side == "BUY" else -trade.shares
+        cash_change = -rules.money(trade.price * change) - trade.fee
+        self.margin.cash += cash_change
+        shares = self.holdings.get(asset, 0) + change
+        if shares:
+            self.holdings[asset] = shares
+        else:
+            self.holdings.pop(asset, None)
+        return cash_change
+
+    def risk_control_active(self) -> bool:
+        return self.margin.bankrupt or self.margin.risk_status == "FORCED_LIQUIDATION"
+
+    def _settle_financing(self, current: date) -> None:
+        margin = self.margin
+        margin.phase = "CLOSE"
+        margin.accrue(current, 1)
+        if self.risk_control_active():
+            margin.repay(current, source="RISK_CONTROL")
+        elif margin.mode == "auto":
+            margin.repay(current, source="SYSTEM")
+        margin.risk(current, self.marks)
+
+    def close_session(
+        self, day: MarketDay, market: dict[str, MarketRow], bought_today: dict[str, int], rules: Rules,
+    ) -> tuple[Decimal, AccountDay]:
         for asset, row in market.items():
-            if asset not in ledger.settled and row.close is not None and not row.suspended:
-                marks[asset] = row.close
-        for asset in holdings:
+            if asset not in self.ledger.settled and row.close is not None and not row.suspended:
+                self.marks[asset] = row.close
+        for asset in self.holdings:
             row = market.get(asset)
-            if asset not in marks or row is None or (not row.suspended and row.close is None):
+            if asset not in self.marks or row is None or (not row.suspended and row.close is None):
                 raise MarketDataError(f"{day.trading_date}: missing valuation price for {asset}")
+        margin = self.margin
         if rules.financing_enabled:
-            margin.phase = "CLOSE"
-            margin.accrue(day.trading_date, 1)
-            if margin.mode == "auto" or margin.bankrupt or margin.risk_status == "FORCED_LIQUIDATION":
-                margin.repay(day.trading_date, source="RISK_CONTROL" if margin.bankrupt or margin.risk_status == "FORCED_LIQUIDATION" else "SYSTEM")
-            margin.risk(day.trading_date, marks)
-            cash = margin.cash
-        receivables = sum((entry[1] for entry in ledger.receivables.values()), Decimal(0))
-        raw_market_value = sum((marks[asset] * shares for asset, shares in holdings.items()), Decimal(0))
-        assets = rules.money(cash + raw_market_value + receivables)
-        market_value = assets - cash - receivables
+            self._settle_financing(day.trading_date)
+        receivables = sum((entry[1] for entry in self.ledger.receivables.values()), Decimal(0))
+        raw_market_value = sum((self.marks[asset] * shares for asset, shares in self.holdings.items()), Decimal(0))
+        assets = rules.money(self.margin.cash + raw_market_value + receivables)
+        market_value = assets - self.margin.cash - receivables
         nav = assets - margin.loan_principal - margin.interest_due
-        equity.append(EquityPoint(trading_date=day.trading_date, equity=nav))
         positions = tuple(
             ValuedPosition(
-                asset_id=asset, shares=shares, mark=marks[asset], market_value=rules.money(marks[asset] * shares),
-                sellable_shares=shares - bought_today.get(asset, 0) - ledger.locked_shares(asset),
+                asset_id=asset, shares=shares, mark=self.marks[asset], market_value=rules.money(self.marks[asset] * shares),
+                sellable_shares=shares - bought_today.get(asset, 0) - self.ledger.locked_shares(asset),
             )
-            for asset, shares in sorted(holdings.items())
+            for asset, shares in sorted(self.holdings.items())
         )
-        accounts.append(AccountDay(
-            trading_date=day.trading_date, cash=cash, positions=positions,
+        return nav, AccountDay(
+            trading_date=day.trading_date, cash=self.margin.cash, positions=positions,
             receivables=receivables, market_value=market_value,
             financing_enabled=rules.financing_enabled, total_assets=assets, equity=nav,
             loan_principal=margin.loan_principal, interest_due=margin.interest_due, total_interest=margin.total_interest,
             equity_ratio=nav / assets if assets > 0 else None, risk_status=margin.risk_status,
-            financing_mode=margin.mode, available_credit=margin.credit(marks) if rules.financing_enabled else Decimal(0),
-        ))
-        if index == len(dataset.days) - 1:
-            if on_progress is not None:
-                on_progress(day.trading_date)
-            break
+            financing_mode=margin.mode, available_credit=margin.credit(self.marks) if rules.financing_enabled else Decimal(0),
+        )
 
-        if rules.financing_enabled and (margin.bankrupt or margin.risk_status == "FORCED_LIQUIDATION"):
-            orders = {}
-            financing_request = financing_mode = None
-            if on_progress is not None:
-                on_progress(day.trading_date)
-            continue
-
-        snapshot = Snapshot(
+    def snapshot(
+        self, day: MarketDay, market: dict[str, MarketRow], dataset: Dataset, account: AccountDay,
+    ) -> Snapshot:
+        return Snapshot(
             trading_date=day.trading_date,
             decision_at=day.decision_at,
             factors=tuple(
@@ -373,31 +387,63 @@ def evaluate(
             ),
             eligible_assets=tuple(sorted(
                 asset for asset, row in market.items()
-                if row.in_universe and row.buyable and not row.suspended and asset in marks
+                if row.in_universe and row.buyable and not row.suspended and asset in self.marks
             )),
-            cash=cash,
-            financing_enabled=rules.financing_enabled, equity=nav, total_assets=assets,
-            loan_principal=margin.loan_principal, interest_due=margin.interest_due,
-            equity_ratio=nav / assets if assets > 0 else None, risk_status=margin.risk_status,
-            financing_mode=margin.mode, available_credit=margin.credit(marks) if rules.financing_enabled else Decimal(0),
+            cash=account.cash, financing_enabled=account.financing_enabled,
+            equity=account.equity, total_assets=account.total_assets,
+            loan_principal=account.loan_principal, interest_due=account.interest_due,
+            equity_ratio=account.equity_ratio, risk_status=account.risk_status,
+            financing_mode=account.financing_mode, available_credit=account.available_credit,
             positions=tuple(
                 Position(asset_id=item.asset_id, shares=item.shares, sellable_shares=item.sellable_shares)
-                for item in positions
+                for item in account.positions
             ),
         )
-        raw_decision = strategy.on_day(snapshot)
+
+    def plan_orders(self, raw_decision: Decision, market: dict[str, MarketRow], nav: Decimal) -> Decision:
         try:
             decision = decision_adapter.validate_python(raw_decision)
-            if not rules.financing_enabled and (decision.financing is not None or decision.financing_mode is not None):
+            if not self.rules.financing_enabled and (decision.financing is not None or decision.financing_mode is not None):
                 raise ValueError("financing instructions require a financing account")
-            if decision.financing is not None and hasattr(decision.financing, "amount") and decision.financing.amount != rules.money(decision.financing.amount):
+            amount = getattr(decision.financing, "amount", None)
+            if amount is not None and amount != self.rules.money(amount):
                 raise ValueError("financing amount exceeds configured precision")
-            financing_request = decision.financing
-            financing_mode = decision.financing_mode
-            orders = target_orders(decision, holdings, market, marks, nav, rules)
+            self.orders = target_orders(decision, self.holdings, market, self.marks, nav, self.rules)
         except ValueError as error:
             raise StrategyDecisionError(str(error)) from error
-        decisions.append(DecisionDay(trading_date=day.trading_date, decision=decision))
+        self.pending = decision
+        return decision
+
+
+def evaluate(
+    dataset: Dataset, strategy: Strategy, rules: Rules, seed: int = 0,
+    *, on_progress: Callable[[date], None] | None = None,
+) -> EvaluationResult:
+    portfolio = _Portfolio(rules)
+    margin = portfolio.margin
+    equity: list[EquityPoint] = []
+    accounts: list[AccountDay] = []
+    decisions: list[DecisionDay] = []
+    events_by_date: dict[date, list[CorporateAction]] = {}
+    for event in dataset.corporate_actions:
+        events_by_date.setdefault(event.effective_date, []).append(event)
+    strategy.initialize(StrategyContext(seed=seed))
+
+    for index, day in enumerate(dataset.days):
+        market = {row.asset_id: row for row in day.market}
+        previous = dataset.days[index - 1].trading_date if index else None
+        portfolio.open_session(day, market, events_by_date.get(day.trading_date, []), previous)
+        bought_today = portfolio.execute_orders(day, market, rules)
+        nav, account = portfolio.close_session(day, market, bought_today, rules)
+        accounts.append(account)
+        equity.append(EquityPoint(trading_date=day.trading_date, equity=nav))
+        if rules.financing_enabled and portfolio.risk_control_active():
+            portfolio.orders = {}
+            portfolio.pending = None
+        elif index < len(dataset.days) - 1:
+            snapshot = portfolio.snapshot(day, market, dataset, account)
+            decision = portfolio.plan_orders(strategy.on_day(snapshot), market, nav)
+            decisions.append(DecisionDay(trading_date=day.trading_date, decision=decision))
         if on_progress is not None:
             on_progress(day.trading_date)
 
@@ -412,16 +458,16 @@ def evaluate(
             final_equity=equity[-1].equity,
             net_return=equity[-1].equity / rules.initial_cash - 1,
             max_drawdown=drawdown,
-            total_fees=rules.money(sum((trade.fee for trade in trades), Decimal(0))),
+            total_fees=rules.money(sum((trade.fee for trade in portfolio.trades), Decimal(0))),
             total_interest=margin.total_interest, final_debt=margin.loan_principal + margin.interest_due,
             bankrupt=margin.bankrupt,
         ),
         equity=tuple(equity),
-        trades=tuple(trades),
-        order_shortfalls=tuple(shortfalls),
+        trades=tuple(portfolio.trades),
+        order_shortfalls=tuple(portfolio.shortfalls),
         accounts=tuple(accounts),
         decisions=tuple(decisions),
-        adjustments=tuple(ledger.adjustments),
+        adjustments=tuple(portfolio.ledger.adjustments),
         financing=tuple(margin.events),
     )
 
