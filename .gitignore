@@ -8,3 +8,8 @@ dist/
 image/
 docs/
 design/
+.coverage
+coverage-reports/
+xunit-reports/
+.scannerwork/
+.sonar/
