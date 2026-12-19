@@ -1,7 +1,7 @@
 import { expect, test } from '@playwright/test'
 import type { Page } from '@playwright/test'
 
-async function mockReplay(page: Page, count = 4, testWindow?: 'quick' | 'full') {
+async function mockReplay(page: Page, count = 4, testWindow?: 'quick' | 'full', financed = false) {
   const days = Array.from({ length: count }, (_, index) => ({
     trading_date: new Date(Date.UTC(2026, 9, 9 + index)).toISOString().slice(0, 10),
     quotes: [{ asset_id: 'A001', open: String(10 + Math.sin((index - 1) * .4) * .6), close: String(10 + Math.sin(index * .4) * .6) }],
@@ -9,12 +9,19 @@ async function mockReplay(page: Page, count = 4, testWindow?: 'quick' | 'full') 
   const metrics = { initial_cash: '100000', final_equity: '103000', net_return: '0.03', max_drawdown: '0', total_fees: '10' }
   const result = {
     metrics, equity: days.map((day, index) => ({ trading_date: day.trading_date, equity: String(100000 + index * 1000) })),
-    accounts: days.map((day, index) => ({ trading_date: day.trading_date, cash: '90000', market_value: String(10000 + index * 1000), positions: [{ asset_id: 'A001', shares: 1000, market_value: String(10000 + index * 1000) }] })),
+    accounts: days.map((day, index) => ({ trading_date: day.trading_date, cash: '90000', market_value: String(10000 + index * 1000), positions: [{ asset_id: 'A001', shares: 1000, market_value: String(10000 + index * 1000) }],
+      financing_enabled: financed, financing_mode: 'manual', available_credit: '10000', loan_principal: index < 2 ? '50000' : '30000', interest_due: String(index * 10), total_interest: String(index * 10),
+      risk_status: index < 2 ? 'NORMAL' : 'FORCED_LIQUIDATION', equity_ratio: index < 2 ? '.66' : '.54',
+    })),
     trades: [{ trading_date: '2026-10-10', asset_id: 'A001', side: 'BUY', shares: 1000, price: '10', fee: '10' },
       ...(count > 240 ? [{ trading_date: '2026-10-11', asset_id: 'A001', side: 'SELL', shares: 100, price: '11', fee: '1' }] : [])],
-    decisions: [{ trading_date: '2026-10-09', decision: { action: 'TARGET', weights: [{ asset_id: 'A001', weight_bps: 5000 }] } }],
+    decisions: [{ trading_date: '2026-10-09', decision: { action: 'TARGET', weights: [{ asset_id: 'A001', weight_bps: 5000 }],
+      ...(financed ? { financing_mode: 'manual', financing: { action: 'BORROW', amount: '20000' } } : {}),
+    } }],
     order_shortfalls: [{ trading_date: '2026-10-10', asset_id: 'A001', side: 'BUY', shares: 100, reason: 'VOLUME_LIMIT' }],
     adjustments: [{ trading_date: '2026-10-11', asset_id: 'A001', kind: 'DIVIDEND', cash_delta: '0', receivable_delta: '100', shares_delta: 0, tax: '0' }],
+    financing: financed ? [{ trading_date: '2026-10-11', phase: 'CLOSE', kind: 'RISK_STATUS', risk_status: 'FORCED_LIQUIDATION', principal_delta: '0', interest_delta: '10', cash_delta: '0', note: '测试强平触发' },
+      { trading_date: '2026-10-11', phase: 'OPEN', kind: 'REPAY', risk_status: 'NORMAL', requested_amount: '5000', executed_amount: '3000', status: 'PARTIAL', source: 'STRATEGY', reason: 'INSUFFICIENT_CASH', principal_delta: '-3000', interest_delta: '0', cash_delta: '-3000' }] : [],
   }
   const run = { id: 'run-1', status: 'SUCCEEDED', submission_id: 'sub-1', dataset_id: 'validation', test_window: testWindow, rules_version: 'v2', created_at: '2026-10-12T12:00:00Z' }
   await page.route('**/api/v1/**', route => {
@@ -37,6 +44,28 @@ async function mockReplay(page: Page, count = 4, testWindow?: 'quick' | 'full') 
   await expect(page.getByRole('heading', { name: '交易回放', exact: true })).toBeVisible()
   return days
 }
+
+test('融资舞台随日期切换本金与风控状态，并能查看触发 Trace', async ({ page }) => {
+  await mockReplay(page, 4, undefined, true)
+  const stage = page.getByTestId('stage-financing')
+  await expect(stage).toContainText('30,000.00')
+  await expect(stage).toContainText('强制平仓中')
+  await page.getByRole('button', { name: '上一事件日' }).click()
+  await expect(page.getByTestId('stage-date')).toHaveText('2026-10-11')
+  const events = page.getByRole('region', { name: '当日 Trace', exact: true })
+  await expect(events).toContainText('风控状态变更')
+  await expect(events).toContainText('测试强平触发')
+  await expect(events).toContainText('申请金额 5,000.00')
+  await expect(events).toContainText('部分执行')
+  await expect(events).toContainText('玩家主动')
+  await page.getByRole('button', { name: '上一事件日' }).click()
+  await expect(stage).toContainText('50,000.00')
+  await expect(stage).toContainText('正常')
+  await expect(events).not.toContainText('测试强平触发')
+  await page.getByRole('button', { name: '上一事件日' }).click()
+  await expect(events).toContainText('玩家融资指令')
+  await expect(events).toContainText('申请借款 · 20,000.00')
+})
 
 for (const count of [250, 2500]) test(`${count} 日概览限制在 120 秒，合并成交并允许逐日核账`, async ({ page }, info) => {
   const days = await mockReplay(page, count)

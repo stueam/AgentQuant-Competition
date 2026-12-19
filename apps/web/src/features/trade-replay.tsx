@@ -8,6 +8,7 @@ import { Chart, useReplayPalette } from "./replay-chart";
 import "./trade-replay.css";
 import { ReplayEvents } from "./replay-events";
 import { ReplayStage } from "./replay-stage";
+import { riskLabels } from './financing';
 
 const signed = (value: number) =>
   `${value > 0 ? "+" : value < 0 ? "−" : ""}${formatDecimal(Math.abs(value))}`;
@@ -110,8 +111,8 @@ function ReplayPlayer({
   const dates = useMemo(() => market.days.map((day) => day.trading_date), [market]);
   const tradeDays = useMemo(() => new Set(result.trades.map(trade => trade.trading_date)), [result.trades]);
   const eventDays = useMemo(() => new Set([
-    ...result.trades, ...(result.order_shortfalls ?? []), ...(result.adjustments ?? []),
-    ...(result.decisions ?? []).filter(item => item.decision.action === 'TARGET'),
+    ...result.trades, ...(result.order_shortfalls ?? []), ...(result.adjustments ?? []), ...(result.financing ?? []),
+    ...(result.decisions ?? []).filter(item => item.decision.action === 'TARGET' || item.decision.financing || item.decision.financing_mode),
   ].map(item => item.trading_date)), [result]);
   const previousEvent = dates.reduce((found, day, index) => index < cursor && eventDays.has(day) ? index : found, -1);
   const nextEvent = dates.findIndex((day, index) => index > cursor && eventDays.has(day));
@@ -553,7 +554,7 @@ function ReplayPlayer({
           </div>
           <dl className="account-summary">
             <div>
-              <dt>{t("总资产")}</dt>
+              <dt>{t("净资产")}</dt>
               <dd>{formatDecimal(equity)}</dd>
             </div>
             <div>
@@ -574,6 +575,15 @@ function ReplayPlayer({
                 <dd>{formatDecimal(account?.receivables ?? 0)}</dd>
               </div>
             )}
+            {account?.financing_enabled && <>
+              <div><dt>{t('融资模式')}</dt><dd>{t(account.financing_mode === 'manual' ? '自主' : '自动')}</dd></div>
+              <div><dt>{t('可借额度')}</dt><dd>{formatDecimal(account.available_credit ?? 0)}</dd></div>
+              <div><dt>{t('贷款本金')}</dt><dd>{formatDecimal(account.loan_principal ?? 0)}</dd></div>
+              <div><dt>{t('应付利息')}</dt><dd>{formatDecimal(account.interest_due ?? 0)}</dd></div>
+              <div><dt>{t('累计融资利息')}</dt><dd>{formatDecimal(account.total_interest ?? 0)}</dd></div>
+              <div><dt>{t('自有资金占比')}</dt><dd>{account.equity_ratio == null ? '—' : `${formatDecimal(Number(account.equity_ratio) * 100)}%`}</dd></div>
+              <div><dt>{t('风控状态')}</dt><dd>{t(riskLabels[account.risk_status ?? 'NORMAL'])}</dd></div>
+            </>}
           </dl>
           <div className="replay-watch-heading">
             <span>{t("标的 / 持仓")}</span>
@@ -615,7 +625,7 @@ function ReplayPlayer({
           dayTrades.map((trade, index) => (
             <button key={index} onClick={() => setAsset(trade.asset_id)}>
               <b className={trade.side === "BUY" ? "replay-buy" : "replay-sell"}>
-                {trade.side === "BUY" ? t("买入") : t("卖出")}
+                {trade.source === 'RISK_CONTROL' ? t('系统强平') : trade.side === "BUY" ? t("买入") : t("卖出")}
               </b>
               {trade.asset_id}
               <span>

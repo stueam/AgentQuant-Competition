@@ -8,6 +8,7 @@ import { Feedback, Loading } from '../ui'
 
 const entrantDocs = 'https://github.com/stueam/AgentQuant-Competition/blob/main/entrants/'
 const replayStrategy = new URL('../../../../entrants/agentquant-strategy-v1.zip?no-inline', import.meta.url).href
+const manualFinancingStrategy = new URL('../../../../entrants/agentquant-manual-financing-v1.zip?no-inline', import.meta.url).href
 const replayTrace = new URL('../../../../entrants/sample-trace.jsonl?no-inline', import.meta.url).href
 
 export function CatalogPage() {
@@ -46,6 +47,7 @@ export function CatalogPage() {
           ['Python SDK', '/resources/agentquant-sdk-v1.zip', 'agentquant-sdk-v1.zip', '策略协议 v1 · Python / Pydantic 2'],
           ['因子数据样例', '/resources/factor-sample.json', 'factor-sample.json', '公开演示数据 · JSON'],
           ['策略 ZIP 样例', replayStrategy, 'agentquant-strategy-v1.zip', '可上传的因子排序策略'],
+          ['自主融资策略样例', manualFinancingStrategy, 'agentquant-manual-financing-v1.zip', '可修改借还款时点、金额与目标仓位'],
           ['样例 Trace', replayTrace, 'sample-trace.jsonl', '与因子排序策略对应的评测记录'],
         ].map(([title, url, file, description]) => <a className="resource-download" href={url} download={file} key={file}>
           <span><strong>{t(title)}</strong><small>{t(description)}</small></span><Download size={18} aria-hidden="true" />

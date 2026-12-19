@@ -216,6 +216,7 @@
 }
 .account-summary > div, .replay-watch-heading { display: flex; justify-content: space-between; gap: 10px; }
 .account-summary dd { font-size: .81rem; font-variant-numeric: tabular-nums; text-align: right; overflow-wrap: anywhere; }
+.stage-financing { grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 10px 24px; }
 .replay-watch-heading { color: var(--muted); font-size: .73rem; margin-bottom: 6px; }
 .replay-watchlist { display: grid; gap: 3px; max-height: 214px; overflow-y: auto; scrollbar-width: thin; }
 .replay-watchlist button, .replay-day-trades button {
