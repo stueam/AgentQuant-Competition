@@ -10,6 +10,12 @@ import { ReplayEvents } from "./replay-events";
 import { ReplayStage } from "./replay-stage";
 import { riskLabels } from './financing';
 
+// Asset IDs use the same code-unit order in every display language.
+function compareAssetIds(left: string, right: string) {
+  if (left === right) return 0;
+  return left < right ? -1 : 1;
+}
+
 const signed = (value: number) =>
   `${value > 0 ? "+" : value < 0 ? "−" : ""}${formatDecimal(Math.abs(value))}`;
 const quotePrice = (value: string | null | undefined) => value == null ? "—" : formatDecimal(value);
@@ -77,7 +83,7 @@ function ReplayPlayer({
             (result.decisions ?? []).flatMap(item => item.decision.action === 'TARGET' ? item.decision.weights.map(weight => weight.asset_id) : []),
           ),
         ),
-      ].sort(),
+      ].sort(compareAssetIds),
     [market, result],
   );
   const [asset, setAsset] = useState(result.trades[0]?.asset_id ?? assets[0]);

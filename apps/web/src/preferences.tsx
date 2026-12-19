@@ -73,7 +73,7 @@ function PreferenceMenu<T extends string>({ choices, icon, label, value, onChang
         {icon}
       </button>
       {!open && <span className="pref-tip" role="tooltip">{label}</span>}
-      {open && <div className="preference-menu" id={menuId} role="menu" aria-label={label}
+      {open && <div className="preference-menu" id={menuId} role="menu" tabIndex={-1} aria-label={label}
         onKeyDown={e => {
           const index = options.current.indexOf(document.activeElement as HTMLButtonElement)
           const count = choices.length
