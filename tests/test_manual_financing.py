@@ -94,8 +94,23 @@ def test_credit_limit_applies_to_cash_borrowing_and_cannot_be_stacked():
     events = [event for event in result.financing if event.kind == 'BORROW']
     assert (events[0].status, events[0].executed_amount) == ('PARTIAL', 50000)
     assert (events[1].status, events[1].executed_amount) == ('REJECTED', 0)
+    assert [event.reason for event in events] == ['CREDIT_LIMIT', 'CREDIT_LIMIT']
     assert result.accounts[-1].cash == 150000
     assert result.accounts[-1].available_credit == 0
+
+
+def test_repayment_exceeding_debt_distinguishes_partial_fill_from_rejection():
+    strategy = Planned(Keep(financing=Borrow(amount='1000')), Keep(financing=Repay(amount='1500')),
+                       Keep(financing=Repay(amount='500')))
+    result = evaluate(dataset(row(), row(), row(), row()), strategy, rules(annual_interest_rate=0))
+    assert [(event.kind, event.status, event.executed_amount, event.reason) for event in result.financing
+            if event.kind in ('BORROW', 'REPAY')] == [
+        ('BORROW', 'FILLED', 1000, None),
+        ('REPAY', 'PARTIAL', 1000, 'NO_DEBT'),
+        ('REPAY', 'REJECTED', 0, 'NO_DEBT'),
+    ]
+    assert result.accounts[-1].cash == 100000
+    assert result.metrics.final_debt == 0
 
 
 def test_return_to_auto_sweeps_cash_and_clears_debt():
@@ -157,3 +172,23 @@ def test_downloadable_example_uses_the_actual_protocol():
     assert any(event.source == 'STRATEGY' and event.kind == 'BORROW' for event in result.financing)
     with ZipFile(root/'entrants/agentquant-manual-financing-v1.zip') as archive:
         assert archive.read('strategy.py') == path.read_bytes()
+
+
+@pytest.mark.parametrize('repayment,weight,debt', [(RepayAll(), 5000, 0), (Repay(amount='10000'), 5500, 10000)])
+def test_rebalancing_repays_once_between_sale_and_multiple_buys(repayment, weight, debt):
+    data = dataset(row(), row(), row())
+    market = tuple(data.days[0].market[0].model_copy(update={'asset_id': asset}) for asset in ('C', 'A001', 'B'))
+    data = data.model_copy(update={'days': tuple(day.model_copy(update={'market': market}) for day in data.days)})
+    strategy = Planned(
+        financed_target(request=Borrow(amount='20000')),
+        Target(weights=tuple(Weight(asset_id=asset, weight_bps=weight) for asset in ('C', 'B')), financing=repayment),
+    )
+    result = evaluate(data, strategy, rules(annual_interest_rate=0))
+    assert result.accounts[1].cash == 0
+    assert [(trade.asset_id, trade.side, trade.shares) for trade in result.trades[1:]] == [
+        ('A001', 'SELL', 12000), ('B', 'BUY', weight), ('C', 'BUY', weight),
+    ]
+    assert [event.executed_amount for event in result.financing if event.kind == 'REPAY'] == [20000 - debt]
+    assert result.accounts[-1].cash == 0
+    assert result.metrics.final_debt == debt
+    assert result.order_shortfalls == ()

@@ -20,7 +20,10 @@ async function mockReplay(page: Page, count = 4, testWindow?: 'quick' | 'full', 
     } }],
     order_shortfalls: [{ trading_date: '2026-10-10', asset_id: 'A001', side: 'BUY', shares: 100, reason: 'VOLUME_LIMIT' }],
     adjustments: [{ trading_date: '2026-10-11', asset_id: 'A001', kind: 'DIVIDEND', cash_delta: '0', receivable_delta: '100', shares_delta: 0, tax: '0' }],
-    financing: financed ? [{ trading_date: '2026-10-11', phase: 'CLOSE', kind: 'RISK_STATUS', risk_status: 'FORCED_LIQUIDATION', principal_delta: '0', interest_delta: '10', cash_delta: '0', note: '测试强平触发' },
+    financing: financed ? [
+      ...Array.from({ length: 2 }, () => ({ trading_date: '2026-10-11', phase: 'OPEN', kind: 'REPAY', source: 'RISK_CONTROL',
+        risk_status: 'FORCED_LIQUIDATION', principal_delta: '-1000', interest_delta: '0', cash_delta: '-1000' })),
+      { trading_date: '2026-10-11', phase: 'CLOSE', kind: 'RISK_STATUS', risk_status: 'FORCED_LIQUIDATION', principal_delta: '0', interest_delta: '10', cash_delta: '0', note: '测试强平触发' },
       { trading_date: '2026-10-11', phase: 'OPEN', kind: 'REPAY', risk_status: 'NORMAL', requested_amount: '5000', executed_amount: '3000', status: 'PARTIAL', source: 'STRATEGY', reason: 'INSUFFICIENT_CASH', principal_delta: '-3000', interest_delta: '0', cash_delta: '-3000' }] : [],
   }
   const run = { id: 'run-1', status: 'SUCCEEDED', submission_id: 'sub-1', dataset_id: 'validation', test_window: testWindow, rules_version: 'v2', created_at: '2026-10-12T12:00:00Z' }
@@ -46,6 +49,10 @@ async function mockReplay(page: Page, count = 4, testWindow?: 'quick' | 'full', 
 }
 
 test('融资舞台随日期切换本金与风控状态，并能查看触发 Trace', async ({ page }) => {
+  const keyErrors: string[] = []
+  page.on('console', message => {
+    if (message.text().includes('same key')) keyErrors.push(message.text())
+  })
   await mockReplay(page, 4, undefined, true)
   const stage = page.getByTestId('stage-financing')
   await expect(stage).toContainText('30,000.00')
@@ -58,6 +65,9 @@ test('融资舞台随日期切换本金与风控状态，并能查看触发 Trac
   await expect(events).toContainText('申请金额 5,000.00')
   await expect(events).toContainText('部分执行')
   await expect(events).toContainText('玩家主动')
+  await expect(events).toContainText('现金不足')
+  await expect(events.getByText('系统风控', { exact: true })).toHaveCount(2)
+  expect(keyErrors).toEqual([])
   await page.getByRole('button', { name: '上一事件日' }).click()
   await expect(stage).toContainText('50,000.00')
   await expect(stage).toContainText('正常')
@@ -89,7 +99,9 @@ for (const count of [250, 2500]) test(`${count} 日概览限制在 120 秒，合
   await page.clock.runFor(1600)
   await expect(page.getByTestId('replay-date')).toHaveText(days[1].trading_date)
   await page.getByRole('button', { name: '详细回放', exact: true }).click()
-  await expect(page.getByRole('img', { name: 'A001 开收盘价与策略买卖点' })).toBeVisible()
+  const prices = page.getByRole('figure', { name: 'A001 开收盘价与策略买卖点' })
+  await expect(prices.locator('canvas').first()).toBeVisible()
+  await expect(page.getByRole('figure', { name: '策略累计盈亏回放' })).toBeVisible()
   await page.getByRole('button', { name: '演示回放', exact: true }).click()
   await expect(page.getByTestId('stage-profit')).toHaveAttribute('data-value', '1000.00')
   await page.getByRole('button', { name: '暂停回放' }).click()
@@ -125,10 +137,14 @@ test('Trace 事件与日期同步，跳转暂停并保持语言和主题切换�
 test('播放、暂停、倍速、拖动和末日重播', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'no-preference' })
   await mockReplay(page)
+  const stage = page.getByRole('figure', { name: 'A001 演示行情与成交点' })
+  await expect(stage).toBeVisible()
+  await expect(stage.locator('.stage-chart-overview')).toHaveClass(/is-visible/)
   await page.getByLabel('播放速度').selectOption('1')
   await page.clock.install()
   await page.getByRole('button', { name: '播放回放' }).click()
   await expect(page.getByTestId('replay-date')).toHaveText('2026-10-09')
+  await expect(stage.locator('.stage-chart-playback')).toHaveClass(/is-visible/)
   await page.evaluate(() => {
     Object.defineProperty(document, 'hidden', { configurable: true, get: () => true })
     document.dispatchEvent(new Event('visibilitychange'))
@@ -303,4 +319,21 @@ for (const count of [0, 1]) test(`${count} 个交易日不会进入无法结束�
     await expect(page.getByRole('button', { name: '重新开始' })).toBeDisabled()
     await expect(page.getByTestId('replay-date')).toHaveText('2026-10-09')
   }
+})
+
+test('成交明细仅在溢出时增加键盘停靠点，方向键可查看后续列', async ({ page }) => {
+  await mockReplay(page)
+  const scroll = page.locator('.trade-panel .table-scroll')
+  await page.setViewportSize({ width: 320, height: 720 })
+  await expect(scroll).toHaveAttribute('tabindex', '0')
+  await expect(scroll).toHaveAccessibleName('成交明细')
+  await scroll.focus()
+  await page.keyboard.press('Shift+Tab')
+  await expect(scroll).not.toBeFocused()
+  await page.keyboard.press('Tab')
+  await expect(scroll).toBeFocused()
+  await page.keyboard.press('ArrowRight')
+  await expect.poll(() => scroll.evaluate(element => element.scrollLeft)).toBeGreaterThan(0)
+  await page.setViewportSize({ width: 1440, height: 960 })
+  await expect(scroll).not.toHaveAttribute('tabindex', '0')
 })

@@ -32,7 +32,7 @@ const privateQueries = { predicate: ({ queryKey }: { queryKey: readonly unknown[
   queryKey[0] === 'participant' || queryKey[0] === 'admin' || queryKey[0] === 'reviewer' }
 
 export function setSession(client: QueryClient, session: Session) {
-  void client.cancelQueries({ queryKey: sessionQuery.queryKey })
+  client.cancelQueries({ queryKey: sessionQuery.queryKey })
   client.removeQueries(privateQueries)
   client.setQueryData(sessionQuery.queryKey, session)
 }
@@ -49,7 +49,7 @@ export function announceSessionChange() {
 
 export function recheckSession(client: QueryClient) {
   client.removeQueries(privateQueries)
-  void client.resetQueries({ queryKey: sessionQuery.queryKey })
+  client.resetQueries({ queryKey: sessionQuery.queryKey })
 }
 
 export function handleSessionError(client: QueryClient, error: Error) {

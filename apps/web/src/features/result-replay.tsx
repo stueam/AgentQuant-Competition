@@ -18,12 +18,12 @@ const adjustmentLabels = {
   LEGACY_ACTION: '公司行动',
 }
 
-export function ResultReplay({ scope, runId, officialResult, testWindow }: {
+export function ResultReplay({ scope, runId, officialResult, testWindow }: Readonly<{
   scope: string
   runId: string
   officialResult?: Result
   testWindow?: 'quick' | 'full'
-}) {
+}>) {
   const { t } = useLanguage()
   const auth = scope !== 'demo'
   const official = officialResult !== undefined
@@ -46,8 +46,8 @@ export function ResultReplay({ scope, runId, officialResult, testWindow }: {
     },
   })
   return <>
-    {replay.error && <Feedback error={replay.error} retry={() => void replay.refetch()} />}
-    {validation.error && <Feedback error={validation.error} retry={() => void validation.refetch()} />}
+    {replay.error && <Feedback error={replay.error} retry={() => { replay.refetch() }} />}
+    {validation.error && <Feedback error={validation.error} retry={() => { validation.refetch() }} />}
     {(replay.isPending || (!official && validation.isPending)) && <Loading>{t('正在读取回放…')}</Loading>}
     {replay.data && result && <Suspense fallback={<Loading>{t('正在加载交易回放…')}</Loading>}>
       <TradeReplay key={runId} market={replay.data} result={result} testWindow={testWindow} actions={
@@ -71,7 +71,7 @@ export function ResultReplay({ scope, runId, officialResult, testWindow }: {
       <div className="table-scroll">
         <table>
           <thead><tr><th>{t('日期')}</th><th>{t('标的')}</th><th>{t('事项')}</th><th>{t('现金变动')}</th><th>{t('应收变动')}</th><th>{t('股数变动')}</th></tr></thead>
-          <tbody>{result.adjustments.map((item, index) => <tr key={index}>
+          <tbody>{result.adjustments.map(item => <tr key={`${item.trading_date}:${item.action_id}:${item.kind}`}>
             <td>{item.trading_date}</td><td>{item.asset_id}</td><td>{t(adjustmentLabels[item.kind])}</td>
             <td>{formatMoney(item.cash_delta)}</td><td>{formatMoney(item.receivable_delta)}</td>
             <td>{item.shares_delta}</td>

@@ -48,20 +48,20 @@ export default function RunHistory() {
     {ids.length === 0 ? <div className="empty"><p>{t("此浏览器暂无验证记录。")}</p><Link className="text-link" to="/">{t("进入策略验证")}</Link></div> :
       <ul className="run-history-list">{ids.slice((page - 1) * 12, page * 12).map(id =>
         <HistoryRow key={id} id={id} scope={scope} submissions={submissions.data} page={page} />)}</ul>}
-    {submissions.error && <Feedback error={submissions.error} retry={() => void submissions.refetch()} />}
+    {submissions.error && <Feedback error={submissions.error} retry={() => { submissions.refetch() }} />}
     {totalPages > 1 && <nav className="pagination"><button className="button" disabled={page === 1} onClick={() => setParams({ page: String(page - 1) })}>{t("上一页")}</button>
       <span>{page} / {totalPages}</span><button className="button" disabled={page >= totalPages} onClick={() => setParams({ page: String(page + 1) })}>{t("下一页")}</button></nav>}
   </>
 }
 
-function HistoryRow({ id, scope, submissions, page }: { id: string; scope: string; submissions?: Submission[]; page: number }) {
+function HistoryRow({ id, scope, submissions, page }: Readonly<{ id: string; scope: string; submissions?: Submission[]; page: number }>) {
   const { t } = useLanguage()
   const query = useQuery({ ...runQuery(scope, id), refetchInterval: q => !q.state.error && isPending(q.state.data) ? 3000 : false })
   const run = query.data
   const version = submissions?.find(s => s.id === run?.submission_id)
   return <li className="history-entry">
     {query.isPending && <Loading>{t("正在读取验证任务…")}</Loading>}
-    {query.error && <><code>{id}</code><Feedback error={query.error} retry={() => void query.refetch()} /></>}
+    {query.error && <><code>{id}</code><Feedback error={query.error} retry={() => { query.refetch() }} /></>}
     {run && <Link to={'/runs/' + id} state={{ historyPage: page }}>
       <span><strong>{version?.name ?? run.submission_id}</strong> {version?.version != null && <code>v{version.version}</code>}
         <small>{run.dataset_id} · {formatTime(run.created_at)}</small></span>

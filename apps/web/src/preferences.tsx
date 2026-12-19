@@ -18,7 +18,8 @@ export function Preferences() {
   useLayoutEffect(() => {
     const system = matchMedia('(prefers-color-scheme: dark)')
     const apply = () => {
-      const effective = theme === 'system' ? (system.matches ? 'dark' : 'light') : theme
+      const preferred = system.matches ? 'dark' : 'light'
+      const effective = theme === 'system' ? preferred : theme
       document.documentElement.dataset.theme = effective
       document.querySelector('meta[name="theme-color"]')?.setAttribute('content', effective === 'light' ? '#ffffff' : '#09090b')
     }
@@ -37,13 +38,13 @@ export function Preferences() {
   </>
 }
 
-function PreferenceMenu<T extends string>({ choices, icon, label, value, onChange }: {
+function PreferenceMenu<T extends string>({ choices, icon, label, value, onChange }: Readonly<{
   choices: { value: T; label: string; lang?: string }[]
   icon: ReactNode
   label: string
   value: T
   onChange: (choice: T) => void
-}) {
+}>) {
   const [open, setOpen] = useState(false)
   const menuId = useId()
   const root = useRef<HTMLDivElement>(null)
@@ -73,7 +74,7 @@ function PreferenceMenu<T extends string>({ choices, icon, label, value, onChang
         {icon}
       </button>
       {!open && <span className="pref-tip" role="tooltip">{label}</span>}
-      {open && <div className="preference-menu" id={menuId} role="menu" aria-label={label}
+      {open && <div className="preference-menu" id={menuId} role="menu" tabIndex={-1} aria-label={label}
         onKeyDown={e => {
           const index = options.current.indexOf(document.activeElement as HTMLButtonElement)
           const count = choices.length

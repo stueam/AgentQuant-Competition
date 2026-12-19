@@ -61,11 +61,11 @@ export function Chart({
   option,
   label,
   height = 300,
-}: {
+}: Readonly<{
   option: EChartsCoreOption;
   label: string;
   height?: number;
-}) {
+}>) {
   const element = useRef<HTMLDivElement>(null);
   const instance = useRef<ReturnType<typeof echarts.init> | null>(null);
   useEffect(() => {
@@ -83,12 +83,8 @@ export function Chart({
     instance.current?.setOption(option, { replaceMerge: ["series"] });
   }, [option]);
   return (
-    <div
-      ref={element}
-      className="chart"
-      style={{ height }}
-      role="img"
-      aria-label={label}
-    />
+    <figure aria-label={label}>
+      <div ref={element} className="chart" style={{ height }} aria-hidden="true" />
+    </figure>
   );
 }

@@ -29,7 +29,7 @@ export default function FinalSubmission() {
     },
   })
   const submissions = useQuery(submissionsQuery(scope))
-  const [candidateId, setCandidate] = useState('')
+  const [candidateId, setCandidateId] = useState('')
   const candidate = submissions.data?.find(item => item.id === candidateId)
   const current = submissions.data?.find(item => item.id === selection.data?.submission_id)
   const phase = competition.state?.phase
@@ -50,7 +50,7 @@ export default function FinalSubmission() {
   const success = run.data?.status === 'SUCCEEDED' && run.data.submission_id === candidateId ? run.data : undefined
   const dialog = useRef<HTMLDialogElement>(null)
   const opener = useRef<HTMLButtonElement>(null)
-  const [acknowledgedRevision, acknowledge] = useState<number>()
+  const [acknowledgedRevision, setAcknowledgedRevision] = useState<number>()
   const revision = selection.data?.revision ?? 0
   const save = useMutation({
     mutationFn: (confirmedRevision: number) => api.choose({ submission_id: candidateId, revision: confirmedRevision }, csrf!),
@@ -69,28 +69,29 @@ export default function FinalSubmission() {
   const canConfirm = competition.open && captain && csrf && candidate && candidate.id !== selection.data?.submission_id && selection.isSuccess && !selection.isFetching && !save.isPending
   const changed = acknowledgedRevision !== undefined && acknowledgedRevision !== revision
 
+  const confirmLabel = changed ? t("核对最新版本") : t("确认写入")
   return (
     <>
       <header className="page-heading">
         <Link to="/" className="text-link">{t("返回策略验证")}</Link>
         <h1>{t("最终提交与回执")}</h1>
       </header>
-      {competition.query.error && <Feedback error={competition.query.error} retry={() => void competition.query.refetch()} />}
+      {competition.query.error && <Feedback error={competition.query.error} retry={() => { competition.query.refetch() }} />}
       <div className={captain && (!cutoff || candidate) ? 'workspace-grid' : 'read-only-selection'}>
       <section className="panel">
         <h2>{t("当前生效版本")}</h2>
         {competition.state?.settings && <p className="muted">{t("验证截止 · 北京时间")} · {formatTime(competition.state.settings.validation_deadline)}</p>}
         {selection.isPending && <Loading>{t("正在读取最终选择…")}</Loading>}
-        {selection.isError && <Feedback error={selection.error} retry={() => void selection.refetch()} />}
+        {selection.isError && <Feedback error={selection.error} retry={() => { selection.refetch() }} />}
         {selection.isSuccess && <p><Version item={current} fallback={selection.data?.submission_id} />{selection.data && <> {t("· 修订")} {revision}</>}</p>}
-        {save.isSuccess && <p className="success-message" role="status">{t("最终版本已更新。")}</p>}
+        {save.isSuccess && <output className="success-message">{t("最终版本已更新。")}</output>}
         {!captain && !cutoff && <p className="muted">{t("由队长确认最终版本。")}</p>}
       </section>
       {captain && (!cutoff || candidate) && <section className="panel final-panel">
         <h2>{t("待确认版本")}</h2>
-        {submissions.isError && <Feedback error={submissions.error} retry={() => void submissions.refetch()} />}
+        {submissions.isError && <Feedback error={submissions.error} retry={() => { submissions.refetch() }} />}
         <label htmlFor="final-candidate">{t("提交版本")}</label>
-        <select id="final-candidate" value={candidateId} onChange={event => { setCandidate(event.target.value); save.reset() }} disabled={!captain || !competition.open}>
+        <select id="final-candidate" value={candidateId} onChange={event => { setCandidateId(event.target.value); save.reset() }} disabled={!captain || !competition.open}>
           <option value="">{t("选择版本")}</option>
           {submissions.data?.map(item => <option key={item.id} value={item.id}>
             {item.name} · {versionLabel(item)}{item.source.kind === 'archive' ? ' · ZIP' : ''}
@@ -101,7 +102,7 @@ export default function FinalSubmission() {
           onClick={() => {
             if (!canConfirm) return
             save.reset()
-            acknowledge(revision)
+            setAcknowledgedRevision(revision)
             dialog.current?.showModal()
           }}>{t("确认最终版本")}</button>
       </section>}
@@ -110,7 +111,7 @@ export default function FinalSubmission() {
         <section className="panel final-panel">
           <h2>{t("冻结回执")}</h2>
           {receipt.isPending && <Loading>{t("正在读取回执…")}</Loading>}
-          {receipt.isError && <Feedback error={receipt.error} retry={() => void receipt.refetch()} />}
+          {receipt.isError && <Feedback error={receipt.error} retry={() => { receipt.refetch() }} />}
           {receipt.data === null && <p className="empty">{phase === 'awaiting_freeze' ? t("等待冻结") : t("本队无冻结记录")}</p>}
           {receipt.data && <dl className="metadata">
             <div><dt>{t("冻结版本")}</dt><dd><Version item={submissions.data?.find(item => item.id === receipt.data?.submission_id)} fallback={receipt.data.submission_id} /></dd></div>
@@ -126,24 +127,24 @@ export default function FinalSubmission() {
         <h2 id="confirm-final-title">{t("确认最终版本")}</h2>
         <p><Version item={current} fallback={selection.data?.submission_id} /> → <Version item={candidate} /></p>
         {competition.state?.settings && <p>{t("截止")} {formatTime(competition.state.settings.validation_deadline)}{t("（北京时间）")}</p>}
-        {!competition.open && <p role="status">{t("当前阶段无法更改最终版本。")}</p>}
+        {!competition.open && <output>{t("当前阶段无法更改最终版本。")}</output>}
         {save.isError && <Feedback error={save.error} />}
-        {changed && <p role="status">{t("生效版本已更新。请核对后重新确认。")}</p>}
+        {changed && <output>{t("生效版本已更新。请核对后重新确认。")}</output>}
         <div className="row-actions">
           <form method="dialog"><button autoFocus className="button secondary" disabled={save.isPending}>{t("取消")}</button></form>
           <button type="button" className="button primary" aria-disabled={!canConfirm}
             onClick={() => {
               if (!canConfirm) return
-              if (changed) { acknowledge(revision); save.reset(); return }
+              if (changed) { setAcknowledgedRevision(revision); save.reset(); return }
               save.mutate(acknowledgedRevision ?? revision)
-            }}>{save.isPending ? t("正在确认…") : changed ? t("核对最新版本") : t("确认写入")}</button>
+            }}>{save.isPending ? t("正在确认…") : confirmLabel}</button>
         </div>
       </dialog>}
     </>
   )
 }
 
-function Version({ item, fallback }: { item?: Submission; fallback?: string }) {
+function Version({ item, fallback }: Readonly<{ item?: Submission; fallback?: string }>) {
   const { t } = useLanguage()
   if (item) return <><strong>{item.name} · {versionLabel(item)}</strong>{item.artifact_sha256 && <span className="digest">SHA-256 <code>{item.artifact_sha256}</code></span>}</>
   return fallback ? <code>{fallback}</code> : <>{t("尚未选择")}</>

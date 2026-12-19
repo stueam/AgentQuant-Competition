@@ -10,7 +10,7 @@ from uuid import uuid4
 from . import demo
 from .contracts import RunError
 from .evaluator import MarketDataError, StrategyDecisionError, evaluate
-from .jobs import JobStore, local_database
+from .jobs import Claim, JobStore, local_database
 from .sandbox import StrategyProcessError, StrategyTimeout, open_strategy
 
 logger = logging.getLogger(__name__)
@@ -20,6 +20,17 @@ class LeaseLost(Exception):
     pass
 
 
+def _renew_lease(jobs: JobStore, claim: Claim, stop: Event, lost_lease: Event) -> None:
+    while not stop.wait(30):
+        try:
+            if jobs.heartbeat(claim):
+                continue
+        except Exception:
+            logger.exception("Heartbeat failed for run %s", claim.spec.run_id)
+        lost_lease.set()
+        return
+
+
 def run_once(jobs: JobStore) -> bool:
     claim = jobs.claim()
     if claim is None:
@@ -27,21 +38,11 @@ def run_once(jobs: JobStore) -> bool:
     stop = Event()
     lost_lease = Event()
 
-    def renew() -> None:
-        while not stop.wait(30):
-            try:
-                if jobs.heartbeat(claim):
-                    continue
-            except Exception:
-                logger.exception("Heartbeat failed for run %s", claim.spec.run_id)
-            lost_lease.set()
-            return
-
     def progress(day: date) -> None:
         if lost_lease.is_set() or not jobs.heartbeat(claim, completed_through=day):
             raise LeaseLost
 
-    heartbeat = Thread(target=renew, daemon=True)
+    heartbeat = Thread(target=_renew_lease, args=(jobs, claim, stop, lost_lease), daemon=True)
     heartbeat.start()
     retry = False
     try:

@@ -1,3 +1,4 @@
+import { textField } from '../form-data'
 import { useLanguage } from '../i18n'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { ArrowRight, Copy, UserPlus, UsersRound } from 'lucide-react'
@@ -25,7 +26,7 @@ export function TeamPage() {
     <>
       <header className="page-heading"><h1>{t("我的队伍")}</h1></header>
       {session.isPending && <Loading>{t("正在读取会话…")}</Loading>}
-      {session.isError && <Feedback error={session.error} retry={() => void session.refetch()} />}
+      {session.isError && <Feedback error={session.error} retry={() => { session.refetch() }} />}
       {session.isSuccess && (session.data.kind === 'authenticated' ? (
         <AccountTeam identity={session.data.identity} returnTo={returnTo} key={session.data.identity.id} />
       ) : (
@@ -41,7 +42,7 @@ export function TeamPage() {
   )
 }
 
-function AccountTeam({ identity, returnTo }: { identity: Identity; returnTo?: string }) {
+function AccountTeam({ identity, returnTo }: Readonly<{ identity: Identity; returnTo?: string }>) {
   const inviteKey = (teamId: string) => 'agentquant.invite.' + identity.id + '.' + teamId
   const [inviteCode, setInviteCode] = useState(() => {
     try { return identity.team_id && identity.captain ? sessionStorage.getItem(inviteKey(identity.team_id)) ?? '' : '' }
@@ -72,9 +73,9 @@ function AccountTeam({ identity, returnTo }: { identity: Identity; returnTo?: st
   )
 }
 
-function TeamDetails({ identity, onTransfer, teamId, inviteCode, returnTo }: {
+function TeamDetails({ identity, onTransfer, teamId, inviteCode, returnTo }: Readonly<{
   identity: Identity; onTransfer: (team: Team) => void; teamId: string; inviteCode: string; returnTo?: string
-}) {
+}>) {
   const { t } = useLanguage()
   const team = useQuery(teamQuery(identity.id, teamId))
   const [copied, setCopied] = useState('')
@@ -90,7 +91,7 @@ function TeamDetails({ identity, onTransfer, teamId, inviteCode, returnTo }: {
         <h2>{team.data?.name ?? t("队伍详情")}</h2>
       </div>
       {team.isPending && <Loading>{t("正在读取队伍成员…")}</Loading>}
-      {team.isError && <Feedback error={team.error} retry={() => void team.refetch()} />}
+      {team.isError && <Feedback error={team.error} retry={() => { team.refetch() }} />}
       {team.isSuccess && (
         <><h3>{t("队伍成员")} · {team.data.members.length}</h3><ul className="member-list">
           {team.data.members.map((member) => (
@@ -112,14 +113,14 @@ function TeamDetails({ identity, onTransfer, teamId, inviteCode, returnTo }: {
           try { await navigator.clipboard.writeText(inviteCode); setCopied('已复制组队码') }
           catch { setCopied('请选择并复制上方组队码') }
         }}><Copy size={15} />{t("复制组队码")}</button>
-        {copied && <p role="status">{t(copied)}</p>}
+        {copied && <output>{t(copied)}</output>}
       </> : <p>{identity.captain ? t("请使用建队时保存的组队码邀请队友。服务端仅在建队时返回原码。") : t("请向队长获取组队码。")}</p>}
       <p className="muted">{t("队友登录参赛账号后，在「我的队伍」中输入组队码即可加入。")}</p>
     </section></div>
   )
 }
 
-function TeamForms({ csrf, onTeam }: { csrf: string; onTeam: (team: Team, code?: string) => void }) {
+function TeamForms({ csrf, onTeam }: Readonly<{ csrf: string; onTeam: (team: Team, code?: string) => void }>) {
   const { t } = useLanguage()
   const create = useMutation({
     mutationFn: (name: string) => api.createTeam({ name }, csrf),
@@ -135,7 +136,7 @@ function TeamForms({ csrf, onTeam }: { csrf: string; onTeam: (team: Team, code?:
 
   function submit(event: FormEvent<HTMLFormElement>, field: string, mutate: (value: string) => void) {
     event.preventDefault()
-    const value = String(new FormData(event.currentTarget).get(field)).trim()
+    const value = textField(new FormData(event.currentTarget), field).trim()
     if (value && !busy) mutate(value)
   }
 

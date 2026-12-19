@@ -1,16 +1,15 @@
 import { useLanguage } from '../i18n'
 import { LineChart } from 'echarts/charts'
 import { GridComponent, TooltipComponent } from 'echarts/components'
-import { init, use } from 'echarts/core'
-import { graphic } from 'echarts/core'
+import { graphic, init, use as registerCharts } from 'echarts/core'
 import { CanvasRenderer } from 'echarts/renderers'
 import { useEffect, useRef } from 'react'
 import type { Result } from '../api'
 import { formatMoney } from '../format'
 
-use([LineChart, GridComponent, TooltipComponent, CanvasRenderer])
+registerCharts([LineChart, GridComponent, TooltipComponent, CanvasRenderer])
 
-export default function EquityChart({ points }: { points: Result['equity'] }) {
+export default function EquityChart({ points }: Readonly<{ points: Result['equity'] }>) {
   const { t, language } = useLanguage()
   const container = useRef<HTMLDivElement>(null)
 
