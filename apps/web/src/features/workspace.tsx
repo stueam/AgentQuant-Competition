@@ -172,9 +172,9 @@ export function Workspace() {
             onChange={value => { setDataset(value); start.reset() }} />
           <fieldset className="test-window-options" disabled={start.isPending}>
             <legend>{t('测试周期')}</legend>
-            <label data-selected={testWindow === 'quick'}><input type="radio" name="test-window" value="quick" checked={testWindow === 'quick'} onChange={() => { setTestWindow('quick'); start.reset() }} />
+            <label htmlFor="window-quick" aria-label={t('2 个月快速测试')} data-selected={testWindow === 'quick'}><input id="window-quick" type="radio" name="test-window" value="quick" checked={testWindow === 'quick'} onChange={() => { setTestWindow('quick'); start.reset() }} />
               <span><strong>{t('2 个月快速测试')}</strong><small>{t('快速验证策略，动态回放交易过程')}</small></span></label>
-            <label data-selected={testWindow === 'full'}><input type="radio" name="test-window" value="full" checked={testWindow === 'full'} onChange={() => { setTestWindow('full'); start.reset() }} />
+            <label htmlFor="window-full" aria-label={t('一年完整测试')} data-selected={testWindow === 'full'}><input id="window-full" type="radio" name="test-window" value="full" checked={testWindow === 'full'} onChange={() => { setTestWindow('full'); start.reset() }} />
               <span><strong>{t('一年完整测试')}</strong><small>{t('覆盖完整年度，查看净值与详细结果')}</small></span></label>
           </fieldset>
           <p className="muted test-window-note">{t('取所选数据末尾的对应区间；实际覆盖以结果日期为准。人工演示行情不代表真实市场。')}</p>

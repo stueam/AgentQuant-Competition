@@ -23,10 +23,10 @@ function Brand({ to }: { to: string }) {
   return <Link to={to} className="brand"><img alt="" width="30" height="30" src="/agentquant.svg" />AgentQuant</Link>
 }
 
-function NavItem({ item }: { item: Item }) {
+function NavItem({ item, onSelect }: Readonly<{ item: Item; onSelect?: () => void }>) {
   const { t } = useLanguage()
   const [to, label, Icon] = item
-  return <NavLink to={to} end={to === '/'}><Icon size={17} aria-hidden="true" />{t(label)}</NavLink>
+  return <NavLink onClick={onSelect} to={to} end={to === '/'}><Icon size={17} aria-hidden="true" />{t(label)}</NavLink>
 }
 
 export function Layout() {
@@ -61,13 +61,13 @@ export function Layout() {
     window.addEventListener('storage', change)
     return () => window.removeEventListener('storage', change)
   }, [client])
-  const navigation = <>
-    {!!pages.length && <div className="nav-set"><small>{group}</small>{pages.map(item => <NavItem item={item} key={item[0]} />)}</div>}
-    <div className="nav-set"><small>{t("赛事")}</small>{publicPages.map(item => <NavItem item={item} key={item[0]} />)}</div>
+  const navigation = (onSelect?: () => void) => <>
+    {!!pages.length && <div className="nav-set"><small>{group}</small>{pages.map(item => <NavItem item={item} onSelect={onSelect} key={item[0]} />)}</div>}
+    <div className="nav-set"><small>{t("赛事")}</small>{publicPages.map(item => <NavItem item={item} onSelect={onSelect} key={item[0]} />)}</div>
   </>
   return <div className="shell">
     <a className="skip-link" href="#main-content">{t("跳至主要内容")}</a>
-    <aside className="rail"><Brand to={home} /><nav aria-label={t("主导航")}>{navigation}</nav></aside>
+    <aside className="rail"><Brand to={home} /><nav aria-label={t("主导航")}>{navigation()}</nav></aside>
     <div className="min-w-0">
       <header className="topbar">
         <div className="crumb">{accountRoute ? t('账号') : publicPages.includes(active!) ? t("赛事") : group}<ChevronRight size={13} /><strong>{name}</strong></div>
@@ -85,7 +85,7 @@ export function Layout() {
     </nav>
     <dialog className="nav-drawer" ref={drawer} aria-label={t("全部导航")}>
       <div className="flex items-center justify-between"><Brand to={home} /><button aria-label={t("关闭导航")} className="button" onClick={() => drawer.current?.close()}><X size={18} /></button></div>
-      <nav onClick={event => { if ((event.target as Element).closest('a')) drawer.current?.close() }}>{navigation}</nav>
+      <nav>{navigation(() => drawer.current?.close())}</nav>
     </dialog>
   </div>
 }
