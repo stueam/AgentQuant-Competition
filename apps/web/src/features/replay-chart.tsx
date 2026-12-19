@@ -83,12 +83,8 @@ export function Chart({
     instance.current?.setOption(option, { replaceMerge: ["series"] });
   }, [option]);
   return (
-    <div
-      ref={element}
-      className="chart"
-      style={{ height }}
-      role="img"
-      aria-label={label}
-    />
+    <figure aria-label={label}>
+      <div ref={element} className="chart" style={{ height }} aria-hidden="true" />
+    </figure>
   );
 }
