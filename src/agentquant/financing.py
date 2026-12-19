@@ -1,12 +1,13 @@
 """Optional financing on top of the main evaluator's matching and corporate ledger."""
 
+from collections.abc import Callable
 from dataclasses import dataclass, field
 from datetime import date
 from decimal import Decimal, ROUND_DOWN
 from typing import Literal
 
 from .contracts import FinancingEvent, OrderShortfall, Trade
-from .evaluator import CorporateLedger, MarketDataError, MarketDay, execute_order, transaction_costs
+from .evaluator import CorporateLedger, MarketDataError, MarketDay, MarketRow, execute_order, shortfall, transaction_costs
 from .sdk import Borrow, FinancingInstruction, FinancingMode, Repay, RiskStatus
 from .trading_rules import BASIS_POINTS, Rules
 
@@ -28,8 +29,11 @@ class MarginAccount:
     phase: Literal["OPEN", "CLOSE"] = "OPEN"
     mode: FinancingMode = "auto"
 
+    def risk_control_active(self) -> bool:
+        return self.bankrupt or self.risk_status == "FORCED_LIQUIDATION"
+
     def credit(self, marks: dict[str, Decimal]) -> Decimal:
-        if self.bankrupt or self.risk_status == "FORCED_LIQUIDATION":
+        if self.risk_control_active():
             return Decimal(0)
         _, _, equity = self.values(marks)
         room = equity * (Decimal(self.rules.max_exposure_bps) / BASIS_POINTS - 1) - self.loan_principal - self.interest_due
@@ -130,28 +134,10 @@ class MarginAccount:
             return after_equity > 0 and after_stocks <= after_equity * self.rules.max_exposure_bps / BASIS_POINTS
 
         if sell:
-            if not allowed(held):
-                return held
-            low, high = 1, (held + lot - 1) // lot
-            while low < high:
-                mid = (low + high) // 2
-                if allowed(min(held, mid * lot)):
-                    high = mid
-                else:
-                    low = mid + 1
-            return min(held, low * lot)
-        low, high = 0, requested // lot
-        while low < high:
-            mid = (low + high + 1) // 2
-            if allowed(mid * lot):
-                low = mid
-            else:
-                high = mid - 1
-        return low * lot
+            return _minimum_sale(held, lot, allowed)
+        return _maximum_purchase(requested, lot, allowed)
 
-    def session(self, day: MarketDay, orders: dict[str, int], trades: list[Trade], shortfalls: list[OrderShortfall],
-                request: FinancingInstruction | None = None, mode: FinancingMode | None = None) -> dict[str, int]:
-        market = {row.asset_id: row for row in day.market}
+    def _opening_marks(self, day: MarketDay, market: dict[str, MarketRow]) -> dict[str, Decimal]:
         marks = dict(self.marks)
         for asset, row in market.items():
             if row.open is not None and not row.suspended and asset not in self.ledger.settled:
@@ -159,26 +145,105 @@ class MarginAccount:
         for asset in self.holdings:
             if asset not in marks or asset not in market:
                 raise MarketDataError(f"{day.trading_date}: missing opening valuation for {asset}")
-        if mode is not None or request is not None:
-            next_mode = mode or "manual"
-            if next_mode != self.mode:
-                self.mode = next_mode
-                self.record(day.trading_date, "MODE_CHANGE", source="STRATEGY", note=f"融资模式 → {self.mode}")
+        return marks
+
+    def _set_mode(self, current: date, mode: FinancingMode | None, request: FinancingInstruction | None) -> None:
+        if mode is None and request is None:
+            return
+        next_mode = mode or "manual"
+        if next_mode != self.mode:
+            self.mode = next_mode
+            self.record(current, "MODE_CHANGE", source="STRATEGY", note=f"融资模式 → {self.mode}")
+
+    def _opening_risk(self, current: date, marks: dict[str, Decimal]) -> bool:
         if self.mode == "auto":
-            self.repay(day.trading_date)
+            self.repay(current)
+        self.risk(current, marks)
+        return self.risk_control_active()
+
+    def _liquidation_orders(
+        self, day: MarketDay, orders: dict[str, int], shortfalls: list[OrderShortfall],
+        marks: dict[str, Decimal], request: FinancingInstruction | None,
+    ) -> list[tuple[str, int]]:
+        self.instruction(day.trading_date, request, marks, forced=True)
+        self.repay(day.trading_date, source="RISK_CONTROL")
         self.risk(day.trading_date, marks)
-        forced = self.bankrupt or self.risk_status == "FORCED_LIQUIDATION"
+        for asset, quantity in sorted(orders.items()):
+            shortfalls.append(shortfall(day, asset, quantity, "RISK_CONTROL_CANCELLED"))
+        return [(asset, -shares) for asset, shares in sorted(self.holdings.items())]
+
+    def _order_budget(
+        self, day: MarketDay, row: MarketRow, quantity: int, marks: dict[str, Decimal],
+    ) -> tuple[Decimal, bool]:
+        """Return the cash budget and whether leverage is the binding constraint."""
+        if quantity <= 0 or row.open is None or row.suspended:
+            return self.cash, False
+        cap = self.quantity(day, row.asset_id, quantity, marks)
+        costs = self.rules.costs_on(day.trading_date)
+        amount = self.rules.money(row.open * (1 + costs.slippage_bps / BASIS_POINTS) * cap)
+        cap_budget = amount + sum(transaction_costs(amount, True, costs, self.rules)) if cap else Decimal(0)
+        budget = cap_budget if self.mode == "auto" else min(self.cash, cap_budget)
+        return budget, cap < quantity and budget >= cap_budget
+
+    def _match_order(
+        self, day: MarketDay, row: MarketRow, quantity: int, marks: dict[str, Decimal],
+        bought: dict[str, int], shortfalls: list[OrderShortfall], forced: bool,
+    ) -> Trade | None:
+        asset = row.asset_id
+        budget, leverage_limited = self._order_budget(day, row, quantity, marks)
+        held = self.holdings.get(asset, 0)
+        trade, missed, reason = execute_order(
+            day.trading_date, row, quantity, budget, held, self.rules,
+            sellable=held - self.ledger.locked_shares(asset) - bought.get(asset, 0),
+        )
+        if missed:
+            if leverage_limited and reason == "INSUFFICIENT_CASH":
+                reason = "LEVERAGE_LIMIT"
+            shortfalls.append(OrderShortfall(
+                trading_date=day.trading_date, asset_id=asset, side="BUY" if missed > 0 else "SELL",
+                shares=abs(missed), reason=reason, source="RISK_CONTROL" if forced else "STRATEGY",
+            ))
+        if forced and trade is not None:
+            return trade.model_copy(update={"source": "RISK_CONTROL"})
+        return trade
+
+    def _book_trade(self, trade: Trade, bought: dict[str, int]) -> None:
+        asset = trade.asset_id
+        amount = self.rules.money(trade.price * trade.shares)
+        if trade.side == "BUY":
+            loan = max(Decimal(0), amount + trade.fee - self.cash)
+            if loan:
+                self.cash += loan
+                self.loan_principal += loan
+                self.record(trade.trading_date, "BORROW", cash_delta=loan, principal_delta=loan, executed_amount=loan)
+            self.cash -= amount + trade.fee
+            self.holdings[asset] = self.holdings.get(asset, 0) + trade.shares
+            bought[asset] = bought.get(asset, 0) + trade.shares
+            return
+        self.cash += amount - trade.fee
+        self.holdings[asset] -= trade.shares
+        if not self.holdings[asset]:
+            self.holdings.pop(asset)
+        if trade.source == "RISK_CONTROL":
+            self.repay(trade.trading_date, source="RISK_CONTROL")
+        elif self.mode == "auto":
+            self.repay(trade.trading_date)
+
+    def session(
+        self, day: MarketDay, orders: dict[str, int], trades: list[Trade], shortfalls: list[OrderShortfall],
+        request: FinancingInstruction | None = None, mode: FinancingMode | None = None,
+    ) -> dict[str, int]:
+        market = {row.asset_id: row for row in day.market}
+        marks = self._opening_marks(day, market)
+        self._set_mode(day.trading_date, mode, request)
+        forced = self._opening_risk(day.trading_date, marks)
         if forced:
-            self.instruction(day.trading_date, request, marks, forced=True)
-            self.repay(day.trading_date, source="RISK_CONTROL")
-            self.risk(day.trading_date, marks)
-            for asset, quantity in sorted(orders.items()):
-                shortfalls.append(OrderShortfall(trading_date=day.trading_date, asset_id=asset,
-                    side="BUY" if quantity > 0 else "SELL", shares=abs(quantity), reason="RISK_CONTROL_CANCELLED"))
-            pending = [(asset, -shares) for asset, shares in sorted(self.holdings.items())]
+            pending = self._liquidation_orders(day, orders, shortfalls, marks, request)
         else:
             pending = sorted(orders.items(), key=lambda item: (item[1] > 0, item[0]))
-        bought = {}
+
+        # Apply voluntary financing exactly once, after sells and before the first buy.
+        bought: dict[str, int] = {}
         funded = forced
         for asset, requested in pending:
             if requested > 0 and not funded:
@@ -186,55 +251,41 @@ class MarginAccount:
                 funded = True
             row = market.get(asset)
             if row is None:
-                shortfalls.append(OrderShortfall(trading_date=day.trading_date, asset_id=asset,
-                    side="BUY" if requested > 0 else "SELL", shares=abs(requested), reason="OPEN_UNAVAILABLE"))
+                shortfalls.append(shortfall(day, asset, requested, "OPEN_UNAVAILABLE"))
                 continue
             quantity = -self.quantity(day, asset, -requested, marks, sell=True) if forced else requested
             if not quantity:
                 continue
-            budget = self.cash
-            limited = False
-            if quantity > 0 and row.open is not None and not row.suspended:
-                cap = self.quantity(day, asset, quantity, marks)
-                limited = cap < quantity
-                costs = self.rules.costs_on(day.trading_date)
-                amount = self.rules.money(row.open * (1 + costs.slippage_bps / BASIS_POINTS) * cap)
-                cap_budget = amount + sum(transaction_costs(amount, True, costs, self.rules)) if cap else Decimal(0)
-                budget = cap_budget if self.mode == "auto" else min(self.cash, cap_budget)
-            held = self.holdings.get(asset, 0)
-            trade, missed, reason = execute_order(day.trading_date, row, quantity, budget, held, self.rules,
-                sellable=held - self.ledger.locked_shares(asset) - bought.get(asset, 0))
-            if missed:
-                if limited and reason == "INSUFFICIENT_CASH" and (self.mode == "auto" or budget >= cap_budget):
-                    reason = "LEVERAGE_LIMIT"
-                shortfalls.append(OrderShortfall(trading_date=day.trading_date, asset_id=asset,
-                    side="BUY" if missed > 0 else "SELL", shares=abs(missed), reason=reason,
-                    source="RISK_CONTROL" if forced else "STRATEGY"))
-            if trade is None:
-                continue
-            if forced:
-                trade = trade.model_copy(update={"source": "RISK_CONTROL"})
-            amount = self.rules.money(trade.price * trade.shares)
-            if trade.side == "BUY":
-                loan = max(Decimal(0), amount + trade.fee - self.cash)
-                if loan:
-                    self.cash += loan
-                    self.loan_principal += loan
-                    self.record(day.trading_date, "BORROW", cash_delta=loan, principal_delta=loan, executed_amount=loan)
-                self.cash -= amount + trade.fee
-                self.holdings[asset] = held + trade.shares
-                bought[asset] = bought.get(asset, 0) + trade.shares
-            else:
-                self.cash += amount - trade.fee
-                if held == trade.shares:
-                    self.holdings.pop(asset)
-                else:
-                    self.holdings[asset] -= trade.shares
-                if forced or self.mode == "auto":
-                    self.repay(day.trading_date, source="RISK_CONTROL" if forced else "SYSTEM")
-            trades.append(trade)
+            trade = self._match_order(day, row, quantity, marks, bought, shortfalls, forced)
+            if trade is not None:
+                self._book_trade(trade, bought)
+                trades.append(trade)
         if not funded:
             self.instruction(day.trading_date, request, marks)
         if forced:
             self.risk(day.trading_date, marks)
         return bought
+
+
+def _minimum_sale(held: int, lot: int, allowed: Callable[[int], bool]) -> int:
+    if not allowed(held):
+        return held
+    low, high = 1, (held + lot - 1) // lot
+    while low < high:
+        mid = (low + high) // 2
+        if allowed(min(held, mid * lot)):
+            high = mid
+        else:
+            low = mid + 1
+    return min(held, low * lot)
+
+
+def _maximum_purchase(requested: int, lot: int, allowed: Callable[[int], bool]) -> int:
+    low, high = 0, requested // lot
+    while low < high:
+        mid = (low + high + 1) // 2
+        if allowed(mid * lot):
+            low = mid
+        else:
+            high = mid - 1
+    return low * lot
