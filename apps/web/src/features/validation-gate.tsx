@@ -10,12 +10,17 @@ import type { ValidationAccess } from '../session'
 import type { WorkspaceState } from './workspace'
 import { Feedback, Loading } from '../ui'
 
+function requiresLogin(error: Error) {
+  return error instanceof ApiError && error.code === 'LOGIN_REQUIRED'
+}
+
 export function ValidationGate() {
   const { t } = useLanguage()
   const session = useQuery(sessionQuery)
   const { pathname: returnTo } = useLocation()
   const allowsDemo = returnTo === '/' || returnTo === '/runs' || returnTo.startsWith('/runs/')
-  const demo = useQuery({ ...submissionsQuery('demo', 0, 1), enabled: session.data?.kind === 'anonymous' && allowsDemo })
+  const checkDemo = session.data?.kind === 'anonymous' && allowsDemo
+  const demo = useQuery({ ...submissionsQuery('demo', 0, 1), enabled: checkDemo })
 
   if (session.isPending) return <Loading>{t("正在读取会话…")}</Loading>
   if (session.isError) return <Feedback error={session.error} retry={() => { session.refetch() }} />
@@ -24,12 +29,12 @@ export function ValidationGate() {
     return <ParticipantAccess identity={session.data.identity} returnTo={returnTo} />
   }
 
-  if (session.data.kind === 'anonymous' && allowsDemo) {
+  if (checkDemo) {
     if (demo.isPending) return <Loading>{t("正在读取验证权限…")}</Loading>
     if (demo.isSuccess) {
       return <ValidationOutlet key="demo" access={{ scope: 'demo' }} />
     }
-    if (demo.isError && !(demo.error instanceof ApiError && demo.error.code === 'LOGIN_REQUIRED')) {
+    if (!requiresLogin(demo.error)) {
       return <Feedback error={demo.error} retry={() => { demo.refetch() }} />
     }
     if (returnTo === '/') return <Navigate replace to="/competition" />

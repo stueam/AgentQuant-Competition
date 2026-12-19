@@ -190,6 +190,119 @@ function accountSummary(historyTrades: Result['trades'], historyAdjustments: Res
   return { cumulativeFees, pnl, positions };
 }
 
+function ReplayControls({ playback, dates, tradeDays }: Readonly<{
+  playback: ReturnType<typeof usePlayback>;
+  dates: readonly string[];
+  tradeDays: ReadonlySet<string>;
+}>) {
+  const { t } = useLanguage();
+  const {
+    cursor, playing, speed, playbackMode, setPlaybackMode, lastIndex, totalSteps,
+    overviewLimit, startPlayback, togglePlayback, seek, changeSpeed,
+  } = playback;
+  const date = dates[cursor];
+  const resumeLabel = cursor === lastIndex ? t("播放回放") : t("继续");
+  return (
+    <div className="replay-controls">
+      <button
+        className="button primary replay-play"
+        aria-label={playing ? t("暂停回放") : t("播放回放")}
+        disabled={dates.length < 2}
+        onClick={togglePlayback}
+      >
+        {playing ? <Pause size={16} aria-hidden="true" /> : <Play size={16} fill="currentColor" aria-hidden="true" />}
+        {playing ? t("暂停") : resumeLabel}
+      </button>
+      <button className="replay-icon" aria-label={t("重新开始")} disabled={dates.length < 2} onClick={() => startPlayback(0)}>
+        <RotateCcw size={16} aria-hidden="true" />
+      </button>
+      <button className="replay-icon" aria-label={t("上一交易日")} disabled={cursor === 0} onClick={() => seek(cursor - 1)}>
+        <SkipBack size={16} aria-hidden="true" />
+      </button>
+      <div className="replay-scrubber">
+        <div className="replay-clock">
+          <time dateTime={date} data-testid="replay-date">{date}</time>
+          <span>{t("{0} / {1} 个交易日", formatInteger(cursor + 1), formatInteger(dates.length))}</span>
+        </div>
+        <input type="range" aria-label={t("回放进度")} aria-valuetext={date} min={0} max={dates.length - 1}
+          value={cursor} onChange={(event) => seek(Number(event.target.value))}
+          style={{ "--replay-progress": `${(cursor / totalSteps) * 100}%` } as CSSProperties}
+        />
+        <div className="replay-trade-days" aria-hidden="true">
+          {dates.map((day, index) => tradeDays.has(day) && <i key={day} style={{ left: `${(index / totalSteps) * 100}%` }} />)}
+        </div>
+      </div>
+      <button className="replay-icon" aria-label={t("下一交易日")} disabled={cursor === dates.length - 1} onClick={() => seek(cursor + 1)}>
+        <SkipForward size={16} aria-hidden="true" />
+      </button>
+      <select aria-label={t("播放速度")} value={speed} onChange={(event) => changeSpeed(Number(event.target.value))}>
+        <option value={0.25}>0.25×</option><option value={0.5}>0.5×</option><option value={1}>1×</option><option value={2}>2×</option><option value={4}>4×</option>
+      </select>
+      <select className="replay-timing" aria-label={t('播放方式')} value={playbackMode} onChange={event => { setPlaybackMode(event.target.value as 'overview' | 'daily'); seek(cursor); }}>
+        <option value="overview">{t('概览 · 最长 {0} 秒', formatInteger(overviewLimit / 1000))}</option><option value="daily">{t('逐日播放')}</option>
+      </select>
+    </div>
+  );
+}
+
+function ReplayQuote({ asset, fullQuotes, quote }: Readonly<{
+  asset: string;
+  fullQuotes: ReplayMarket['full_quotes'];
+  quote?: ReplayMarket['days'][number]['quotes'][number];
+}>) {
+  const { t } = useLanguage();
+  const openingLabel = fullQuotes ? t("开 {0}", quotePrice(quote?.open)) : undefined;
+  return (
+    <div className="replay-quote">
+      <div>
+        <strong>{asset}</strong>
+        <span>
+          {fullQuotes ? t("开收盘价") : t("持仓估值与成交价")}
+        </span>
+      </div>
+      <div>
+        <b>{quotePrice(quote?.close)}</b>
+        <span>
+          {quote?.suspended
+            ? t("停牌")
+            : openingLabel}
+        </span>
+      </div>
+      <div className="trade-legend">
+        <i className="buy-dot" />
+        {t("买入")}
+        <i className="sell-dot" />
+        {t("卖出")}
+      </div>
+    </div>
+  );
+}
+
+function chartStyle(palette: ReturnType<typeof useReplayPalette>, date: string) {
+  const axis = palette && {
+    axisLine: { lineStyle: { color: palette.grid } },
+    axisTick: { show: false },
+    axisLabel: { color: palette.axis, fontSize: 11, hideOverlap: true },
+    splitLine: { show: false },
+  };
+  const tooltip = palette && {
+    trigger: "axis",
+    renderMode: "richText",
+    confine: true,
+    backgroundColor: palette.surface,
+    borderColor: palette.grid,
+    textStyle: { color: palette.text, fontSize: 12 },
+  };
+  const cursorLine = palette && {
+    silent: true,
+    symbol: "none",
+    label: { show: false },
+    lineStyle: { color: palette.cursor, type: "dashed", width: 1 },
+    data: [{ xAxis: date }],
+  };
+  return { axis, tooltip, cursorLine };
+}
+
 function ReplayPlayer({
   market,
   result,
@@ -201,10 +314,8 @@ function ReplayPlayer({
 }>) {
   const { t } = useLanguage();
   const dates = useMemo(() => market.days.map((day) => day.trading_date), [market]);
-  const {
-    cursor, playing, speed, view, setView, playbackMode, setPlaybackMode, frameStart, reducedMotion,
-    lastIndex, totalSteps, positionAt, durationSeconds, overviewLimit, startPlayback, togglePlayback, seek, changeSpeed,
-  } = usePlayback(dates.length, testWindow);
+  const playback = usePlayback(dates.length, testWindow);
+  const { cursor, playing, speed, view, setView, frameStart, reducedMotion, positionAt, durationSeconds, seek } = playback;
   const marketPanel = useRef<HTMLDivElement>(null);
   const palette = useReplayPalette(marketPanel);
   const assets = useMemo(
@@ -288,29 +399,7 @@ function ReplayPlayer({
     historyTrades
       .filter((trade) => trade.asset_id === asset && trade.side === side)
       .map((trade) => [trade.trading_date, Number(trade.price)]);
-  const axis = palette && {
-    axisLine: { lineStyle: { color: palette.grid } },
-    axisTick: { show: false },
-    axisLabel: { color: palette.axis, fontSize: 11, hideOverlap: true },
-    splitLine: { show: false },
-  };
-  const tooltip = palette && {
-    trigger: "axis",
-    renderMode: "richText",
-    confine: true,
-    backgroundColor: palette.surface,
-    borderColor: palette.grid,
-    textStyle: { color: palette.text, fontSize: 12 },
-  };
-  const resumeLabel = cursor === lastIndex ? t("播放回放") : t("继续");
-  const openingLabel = market.full_quotes ? t("开 {0}", quotePrice(selectedQuote?.open)) : undefined;
-  const cursorLine = palette && {
-    silent: true,
-    symbol: "none",
-    label: { show: false },
-    lineStyle: { color: palette.cursor, type: "dashed", width: 1 },
-    data: [{ xAxis: date }],
-  };
+  const { axis, tooltip, cursorLine } = chartStyle(palette, date);
   return (
     <>
       <div className="replay-viewbar" ref={marketPanel}>
@@ -321,71 +410,12 @@ function ReplayPlayer({
         {!!assets.length && <label>{t('回放标的')}<select value={asset} onChange={event => setAsset(event.target.value)}>{assets.map(id => <option key={id} value={id}>{id}</option>)}</select></label>}
         <span>{t('整段约 {0} 秒', formatInteger(durationSeconds))}</span>
       </div>
-      <div className="replay-controls">
-        <button
-          className="button primary replay-play"
-          aria-label={playing ? t("暂停回放") : t("播放回放")}
-          disabled={dates.length < 2}
-          onClick={togglePlayback}
-        >
-          {playing ? <Pause size={16} aria-hidden="true" /> : <Play size={16} fill="currentColor" aria-hidden="true" />}
-          {playing ? t("暂停") : resumeLabel}
-        </button>
-        <button className="replay-icon" aria-label={t("重新开始")} disabled={dates.length < 2} onClick={() => startPlayback(0)}>
-          <RotateCcw size={16} aria-hidden="true" />
-        </button>
-        <button className="replay-icon" aria-label={t("上一交易日")} disabled={cursor === 0} onClick={() => seek(cursor - 1)}>
-          <SkipBack size={16} aria-hidden="true" />
-        </button>
-        <div className="replay-scrubber">
-          <div className="replay-clock">
-            <time dateTime={date} data-testid="replay-date">{date}</time>
-            <span>{t("{0} / {1} 个交易日", formatInteger(cursor + 1), formatInteger(dates.length))}</span>
-          </div>
-          <input type="range" aria-label={t("回放进度")} aria-valuetext={date} min={0} max={dates.length - 1}
-            value={cursor} onChange={(event) => seek(Number(event.target.value))}
-            style={{ "--replay-progress": `${(cursor / totalSteps) * 100}%` } as CSSProperties}
-          />
-          <div className="replay-trade-days" aria-hidden="true">
-            {dates.map((day, index) => tradeDays.has(day) && <i key={day} style={{ left: `${(index / totalSteps) * 100}%` }} />)}
-          </div>
-        </div>
-        <button className="replay-icon" aria-label={t("下一交易日")} disabled={cursor === dates.length - 1} onClick={() => seek(cursor + 1)}>
-          <SkipForward size={16} aria-hidden="true" />
-        </button>
-        <select aria-label={t("播放速度")} value={speed} onChange={(event) => changeSpeed(Number(event.target.value))}>
-          <option value={0.25}>0.25×</option><option value={0.5}>0.5×</option><option value={1}>1×</option><option value={2}>2×</option><option value={4}>4×</option>
-        </select>
-        <select className="replay-timing" aria-label={t('播放方式')} value={playbackMode} onChange={event => { setPlaybackMode(event.target.value as 'overview' | 'daily'); seek(cursor); }}>
-          <option value="overview">{t('概览 · 最长 {0} 秒', formatInteger(overviewLimit / 1000))}</option><option value="daily">{t('逐日播放')}</option>
-        </select>
-      </div>
+      <ReplayControls playback={playback} dates={dates} tradeDays={tradeDays} />
       {view === 'stage' && <ReplayStage market={market} result={result} asset={asset} cursor={cursor} frameStart={frameStart} equityByDate={equityByDate} priceExtent={priceExtent} positionAt={positionAt} reducedMotion={reducedMotion} />}
       {view === 'detail' && <div>
       <div className="replay-layout">
         <div className="replay-market">
-          {asset && <><div className="replay-quote">
-            <div>
-              <strong>{asset}</strong>
-              <span>
-                {market.full_quotes ? t("开收盘价") : t("持仓估值与成交价")}
-              </span>
-            </div>
-            <div>
-              <b>{quotePrice(selectedQuote?.close)}</b>
-              <span>
-                {selectedQuote?.suspended
-                  ? t("停牌")
-                  : openingLabel}
-              </span>
-            </div>
-            <div className="trade-legend">
-              <i className="buy-dot" />
-              {t("买入")}
-              <i className="sell-dot" />
-              {t("卖出")}
-            </div>
-          </div>
+          {asset && <><ReplayQuote asset={asset} fullQuotes={market.full_quotes} quote={selectedQuote} />
           {palette && axis && <Chart
             label={market.full_quotes ? t("{0} 开收盘价与策略买卖点", asset) : t("{0} 持仓估值与策略买卖点", asset)}
             height={285}

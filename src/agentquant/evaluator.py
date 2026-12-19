@@ -571,6 +571,18 @@ def _buy_capacity(
     return shares, reason
 
 
+def _sell_capacity(
+    shares: int, available: int, lot: int, rules: Rules, reason: ShortfallReason,
+) -> tuple[int, ShortfallReason]:
+    if shares > available:
+        shares = available
+        reason = "INSUFFICIENT_SHARES"
+    if not rules.allow_odd_lot_sale and shares % lot:
+        shares = shares // lot * lot
+        reason = "LOT_SIZE"
+    return shares, reason
+
+
 def execute_order(
     trading_date: date, row: MarketRow, quantity: int, cash: Decimal, held: int, rules: Rules,
     *, sellable: int | None = None,
@@ -593,12 +605,7 @@ def execute_order(
         shares, reason = _buy_capacity(shares, held, lot, price, cash, costs, rules, reason)
     else:
         available = held if sellable is None else sellable
-        if shares > available:
-            shares = available
-            reason = "INSUFFICIENT_SHARES"
-        if not rules.allow_odd_lot_sale and shares % lot:
-            shares = shares // lot * lot
-            reason = "LOT_SIZE"
+        shares, reason = _sell_capacity(shares, available, lot, rules, reason)
     missed = (requested - shares) * direction
     if not shares:
         return None, missed, reason

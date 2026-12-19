@@ -76,7 +76,7 @@ test('选版、验证、分区重试与返回工作台', async ({ page }, info) 
   await page.getByRole('menuitemradio', { name: 'English' }).click()
   await expect(page.getByRole('heading', { name: 'Trade replay' })).toBeVisible()
   await page.getByRole('button', { name: 'Detailed replay', exact: true }).click()
-  await expect(page.getByRole('img', { name: 'A001 open, close and trade markers' })).toBeVisible()
+  await expect(page.getByRole('figure', { name: 'A001 open, close and trade markers' })).toBeVisible()
   await expect(page.getByRole('button', { name: 'Next trading day' })).toBeEnabled()
   await expect(page.getByTestId('replay-date')).toHaveText('2026-10-09')
   const download = page.waitForEvent('download')
@@ -159,4 +159,23 @@ test('演示提交、键盘选择数据集与登录后上传', async ({ page }, 
   await page.getByLabel('密码').fill('fixture-password')
   await page.getByRole('button', { name: '登录', exact: true }).click()
   await expect(page.getByRole('heading', { name: '上传策略 ZIP' })).toBeVisible()
+})
+
+test('匿名访问验证记录时区分演示权限不足与会话过期', async ({ page }) => {
+  let expired = false
+  let demoChecks = 0
+  await page.route('**/api/v1/me', route => route.fulfill({
+    status: 401, json: { code: expired ? 'SESSION_EXPIRED' : 'LOGIN_REQUIRED' },
+  }))
+  await page.route('**/api/v1/submissions?*', route => {
+    demoChecks++
+    return route.fulfill({ status: 401, json: { code: 'LOGIN_REQUIRED' } })
+  })
+  await page.goto('/runs/run-1')
+  await expect(page.getByRole('heading', { name: '请先登录' })).toBeVisible()
+  expect(demoChecks).toBe(1)
+  expired = true
+  await page.reload()
+  await expect(page.getByRole('heading', { name: '会话已失效，请重新登录' })).toBeVisible()
+  expect(demoChecks).toBe(1)
 })
