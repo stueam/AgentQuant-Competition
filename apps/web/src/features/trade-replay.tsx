@@ -69,17 +69,8 @@ function replayPriceRange(market: ReplayMarket, asset: string, trades: Result['t
   return { min: Math.max(0, low - padding), max: high + padding };
 }
 
-function ReplayPlayer({
-  market,
-  result,
-  testWindow,
-}: Readonly<{
-  market: ReplayMarket;
-  result: Result;
-  testWindow?: 'quick' | 'full';
-}>) {
-  const { t } = useLanguage();
-  const [cursor, setCursor] = useState(market.days.length - 1);
+function usePlayback(dayCount: number, testWindow?: 'quick' | 'full') {
+  const [cursor, setCursor] = useState(dayCount - 1);
   const [playback, setPlayback] = useState<{ index: number; startedAt: number }>();
   const playing = playback !== undefined;
   const [speed, setSpeed] = useState(1);
@@ -94,38 +85,7 @@ function ReplayPlayer({
     media.addEventListener('change', update);
     return () => media.removeEventListener('change', update);
   }, []);
-  const marketPanel = useRef<HTMLDivElement>(null);
-  const palette = useReplayPalette(marketPanel);
-  const assets = useMemo(
-    () =>
-      [
-        ...new Set(
-          market.days.flatMap((day) =>
-            day.quotes.map((quote) => quote.asset_id),
-          ).concat(
-            result.trades.map(item => item.asset_id),
-            (result.adjustments ?? []).map(item => item.asset_id),
-            (result.order_shortfalls ?? []).map(item => item.asset_id),
-            (result.decisions ?? []).flatMap(item => item.decision.action === 'TARGET' ? item.decision.weights.map(weight => weight.asset_id) : []),
-          ),
-        ),
-      ].sort(compareAssetIds),
-    [market, result],
-  );
-  const [asset, setAsset] = useState(result.trades[0]?.asset_id ?? assets[0]);
-  // Use the recorded prefix for a paused overview, and a fixed scale for playback.
-  const priceEnd = view === 'stage' && !playing ? cursor : market.days.length - 1;
-  const priceExtent = useMemo(() => replayPriceRange(market, asset, result.trades, priceEnd),
-    [market, asset, result.trades, priceEnd]);
-  const dates = useMemo(() => market.days.map((day) => day.trading_date), [market]);
-  const tradeDays = useMemo(() => new Set(result.trades.map(trade => trade.trading_date)), [result.trades]);
-  const eventDays = useMemo(() => new Set([
-    ...result.trades, ...(result.order_shortfalls ?? []), ...(result.adjustments ?? []), ...(result.financing ?? []),
-    ...(result.decisions ?? []).filter(item => item.decision.action === 'TARGET' || item.decision.financing || item.decision.financing_mode),
-  ].map(item => item.trading_date)), [result]);
-  const previousEvent = dates.reduce((found, day, index) => index < cursor && eventDays.has(day) ? index : found, -1);
-  const nextEvent = dates.findIndex((day, index) => index > cursor && eventDays.has(day));
-  const lastIndex = dates.length - 1;
+  const lastIndex = dayCount - 1;
   const totalSteps = Math.max(lastIndex, 1);
   // All days are evaluated. Overview limits display time and aggregates fills
   // across days skipped by a visual frame; daily mode still visits every day.
@@ -138,55 +98,7 @@ function ReplayPlayer({
   const positionAt = useMemo(() => playback && ((now: number) =>
     Math.min(lastIndex, playback.index + Math.max(0, now - playback.startedAt) / dayDuration)),
   [playback, lastIndex, dayDuration]);
-  const durationSeconds = dates.length < 2 ? 0 : Math.ceil(standardDuration / 1000 / speed);
-  const date = dates[cursor];
-  const initial = Number(result.metrics.initial_cash);
-  const equityByDate = useMemo(
-    () => new Map(result.equity.map(point => [point.trading_date, Number(point.equity)])),
-    [result.equity],
-  );
-  const profitExtent = useMemo(() => {
-    let low = 0;
-    let high = 0;
-    for (const equity of equityByDate.values()) {
-      low = Math.min(low, equity - initial);
-      high = Math.max(high, equity - initial);
-    }
-    const padding = Math.max((high - low) * 0.12, 1);
-    return { min: low - padding, max: high + padding };
-  }, [equityByDate, initial]);
-  const account = result.accounts?.find((point) => point.trading_date === date);
-  const equity = equityByDate.get(date) ?? initial;
-  const profit = equity - initial;
-  const dayProfit = equity - (equityByDate.get(dates[cursor - 1]) ?? initial);
-  const historyTrades = result.trades.filter(
-    (trade) => trade.trading_date <= date,
-  );
-  const historyAdjustments = (result.adjustments ?? []).filter(
-    (item) => item.trading_date <= date,
-  );
-  const dayTrades = historyTrades.filter(
-    (trade) => trade.trading_date === date,
-  );
-  const selectedQuote = market.days[cursor].quotes.find(
-    (quote) => quote.asset_id === asset,
-  );
-  const cumulativeFees = historyTrades.reduce(
-    (total, trade) => total + Number(trade.fee),
-    0,
-  ) + historyAdjustments.reduce((total, item) => total + Number(item.tax), 0);
-  const position = account?.positions.find((item) => item.asset_id === asset);
-  const pnl = new Map<string, number>();
-  function addPnl(id: string, change: number) {
-    pnl.set(id, (pnl.get(id) ?? 0) + change);
-  }
-  for (const trade of historyTrades) {
-    addPnl(trade.asset_id, (trade.side === "SELL" ? 1 : -1) * Number(trade.price) * trade.shares - Number(trade.fee));
-  }
-  for (const item of historyAdjustments) addPnl(item.asset_id, Number(item.cash_delta) + Number(item.receivable_delta));
-  const positions = new Map(account?.positions.map(item => [item.asset_id, item]));
-  for (const item of positions.values()) addPnl(item.asset_id, Number(item.market_value ?? 0));
-
+  const durationSeconds = dayCount < 2 ? 0 : Math.ceil(standardDuration / 1000 / speed);
   useEffect(() => {
     if (!positionAt) return;
     const anchor = playbackCursor.current;
@@ -252,6 +164,111 @@ function ReplayPlayer({
     if (positionAt) setPlayback({ index: positionAt(now), startedAt: now });
     setSpeed(next);
   }
+
+  return {
+    cursor, playing, speed, view, setView, playbackMode, setPlaybackMode, frameStart, reducedMotion,
+    lastIndex, totalSteps, positionAt, durationSeconds, overviewLimit, startPlayback, togglePlayback, seek, changeSpeed,
+  };
+}
+
+function accountSummary(historyTrades: Result['trades'], historyAdjustments: Result['adjustments'],
+  account: Result['accounts'][number] | undefined) {
+  const cumulativeFees = historyTrades.reduce(
+    (total, trade) => total + Number(trade.fee),
+    0,
+  ) + historyAdjustments.reduce((total, item) => total + Number(item.tax), 0);
+  const pnl = new Map<string, number>();
+  function addPnl(id: string, change: number) {
+    pnl.set(id, (pnl.get(id) ?? 0) + change);
+  }
+  for (const trade of historyTrades) {
+    addPnl(trade.asset_id, (trade.side === "SELL" ? 1 : -1) * Number(trade.price) * trade.shares - Number(trade.fee));
+  }
+  for (const item of historyAdjustments) addPnl(item.asset_id, Number(item.cash_delta) + Number(item.receivable_delta));
+  const positions = new Map(account?.positions.map(item => [item.asset_id, item]));
+  for (const item of positions.values()) addPnl(item.asset_id, Number(item.market_value ?? 0));
+  return { cumulativeFees, pnl, positions };
+}
+
+function ReplayPlayer({
+  market,
+  result,
+  testWindow,
+}: Readonly<{
+  market: ReplayMarket;
+  result: Result;
+  testWindow?: 'quick' | 'full';
+}>) {
+  const { t } = useLanguage();
+  const dates = useMemo(() => market.days.map((day) => day.trading_date), [market]);
+  const {
+    cursor, playing, speed, view, setView, playbackMode, setPlaybackMode, frameStart, reducedMotion,
+    lastIndex, totalSteps, positionAt, durationSeconds, overviewLimit, startPlayback, togglePlayback, seek, changeSpeed,
+  } = usePlayback(dates.length, testWindow);
+  const marketPanel = useRef<HTMLDivElement>(null);
+  const palette = useReplayPalette(marketPanel);
+  const assets = useMemo(
+    () =>
+      [
+        ...new Set(
+          market.days.flatMap((day) =>
+            day.quotes.map((quote) => quote.asset_id),
+          ).concat(
+            result.trades.map(item => item.asset_id),
+            (result.adjustments ?? []).map(item => item.asset_id),
+            (result.order_shortfalls ?? []).map(item => item.asset_id),
+            (result.decisions ?? []).flatMap(item => item.decision.action === 'TARGET' ? item.decision.weights.map(weight => weight.asset_id) : []),
+          ),
+        ),
+      ].sort(compareAssetIds),
+    [market, result],
+  );
+  const [asset, setAsset] = useState(result.trades[0]?.asset_id ?? assets[0]);
+  // Use the recorded prefix for a paused overview, and a fixed scale for playback.
+  const priceEnd = view === 'stage' && !playing ? cursor : market.days.length - 1;
+  const priceExtent = useMemo(() => replayPriceRange(market, asset, result.trades, priceEnd),
+    [market, asset, result.trades, priceEnd]);
+  const tradeDays = useMemo(() => new Set(result.trades.map(trade => trade.trading_date)), [result.trades]);
+  const eventDays = useMemo(() => new Set([
+    ...result.trades, ...(result.order_shortfalls ?? []), ...(result.adjustments ?? []), ...(result.financing ?? []),
+    ...(result.decisions ?? []).filter(item => item.decision.action === 'TARGET' || item.decision.financing || item.decision.financing_mode),
+  ].map(item => item.trading_date)), [result]);
+  const previousEvent = dates.reduce((found, day, index) => index < cursor && eventDays.has(day) ? index : found, -1);
+  const nextEvent = dates.findIndex((day, index) => index > cursor && eventDays.has(day));
+  const date = dates[cursor];
+  const initial = Number(result.metrics.initial_cash);
+  const equityByDate = useMemo(
+    () => new Map(result.equity.map(point => [point.trading_date, Number(point.equity)])),
+    [result.equity],
+  );
+  const profitExtent = useMemo(() => {
+    let low = 0;
+    let high = 0;
+    for (const equity of equityByDate.values()) {
+      low = Math.min(low, equity - initial);
+      high = Math.max(high, equity - initial);
+    }
+    const padding = Math.max((high - low) * 0.12, 1);
+    return { min: low - padding, max: high + padding };
+  }, [equityByDate, initial]);
+  const account = result.accounts?.find((point) => point.trading_date === date);
+  const equity = equityByDate.get(date) ?? initial;
+  const profit = equity - initial;
+  const dayProfit = equity - (equityByDate.get(dates[cursor - 1]) ?? initial);
+  const historyTrades = result.trades.filter(
+    (trade) => trade.trading_date <= date,
+  );
+  const historyAdjustments = (result.adjustments ?? []).filter(
+    (item) => item.trading_date <= date,
+  );
+  const dayTrades = historyTrades.filter(
+    (trade) => trade.trading_date === date,
+  );
+  const selectedQuote = market.days[cursor].quotes.find(
+    (quote) => quote.asset_id === asset,
+  );
+  const position = account?.positions.find((item) => item.asset_id === asset);
+  const { cumulativeFees, pnl, positions } = accountSummary(historyTrades, historyAdjustments, account);
 
   const candleData = view === 'detail' ? market.days.map((day, index) => {
     const quote = day.quotes.find((item) => item.asset_id === asset);
