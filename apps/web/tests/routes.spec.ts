@@ -69,6 +69,7 @@ for (const [role, pages] of Object.entries(groups)) {
 
 test('评委从队伍旧链接返回本人评审，可用键盘打开账号并退出', async ({ page }) => {
   let authenticated = true
+  await page.route('**/api/v1/submissions?*', r => r.fulfill({ status: 401, json: { code: 'LOGIN_REQUIRED' } }))
   await page.route('**/api/v1/me', r => authenticated
     ? r.fulfill({ json: { role: 'reviewer', id: 'reviewer-id', username: 'reviewer-account', csrf_token: 'test', team_id: null } })
     : r.fulfill({ status: 401, json: { code: 'LOGIN_REQUIRED' } }))
@@ -104,4 +105,19 @@ test('普通队员读取生效版本，页面不提供确认控件', async ({ pa
   await expect(page.getByText('由队长确认最终版本。')).toBeVisible()
   await expect(page.getByRole('button', { name: '确认最终版本' })).toHaveCount(0)
   await expect(page.getByLabel('提交版本')).toHaveCount(0)
+})
+
+test('键盘选择当前导航链接也会关闭移动菜单并归还焦点', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 })
+  await page.route('**/api/v1/submissions?*', r => r.fulfill({ status: 401, json: { code: 'LOGIN_REQUIRED' } }))
+  await page.route('**/api/v1/me', r => r.fulfill({ status: 401, json: { code: 'LOGIN_REQUIRED' } }))
+  await page.route('**/competitions/track-2', r => r.fulfill({ json: { phase: 'unconfigured', server_time: date, settings: null } }))
+  await page.goto('/competition')
+  const more = page.getByRole('button', { name: '更多', exact: true })
+  await more.press('Enter')
+  const menu = page.getByRole('dialog', { name: '全部导航' })
+  await menu.getByRole('link', { name: '赛事总览' }).press('Enter')
+  await expect(menu).toBeHidden()
+  await expect(more).toBeFocused()
+  await expect(page).toHaveURL(/\/competition$/)
 })
