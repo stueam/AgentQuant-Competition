@@ -8,7 +8,7 @@ import { api, ApiError } from '../api'
 import type { Identity, Leaderboard } from '../api'
 import { formatPercent, formatTime } from '../format'
 import { competitionQuery, isPending } from '../queries'
-import { Feedback, Loading } from '../ui'
+import { Feedback, Loading, ScrollTable } from '../ui'
 import { CompetitionStatus, useCompetition } from './competition-status'
 import { ResultReplay } from './result-replay'
 
@@ -128,7 +128,7 @@ export function OfficialBatch() {
         {retry.data && <p role="status">{t("已核实第")} {retry.data.attempt} {t("次尝试 ·")} <code>{retry.data.run.id}</code></p>}
         {exclude.error && <Feedback error={exclude.error} />}
         {exclude.data && <p role="status">{t("已登记未排名 ·")} <code>{exclude.data.team_id}</code></p>}
-        <div className="table-scroll" tabIndex={0} role="region" aria-label={t("正式尝试")}>
+        <ScrollTable label={t("正式尝试")}>
           <table><thead><tr><th>{t("队伍 ID")}</th><th>{t("尝试")}</th><th>{t("状态")}</th><th>{t("操作")}</th></tr></thead>
             <tbody>{runs.map(item => {
               const latest = !runs.some(other => other.team_id === item.team_id && other.attempt > item.attempt)
@@ -152,7 +152,7 @@ export function OfficialBatch() {
               </tr>
             })}</tbody>
           </table>
-        </div>
+        </ScrollTable>
         <details><summary>{t("修订正式数据")}</summary><form className="submission-form" onSubmit={e => {
           e.preventDefault()
           const form = new FormData(e.currentTarget)
@@ -294,12 +294,12 @@ export function LeaderboardTable({ snapshot }: { snapshot: Leaderboard }) {
   const { t } = useLanguage()
   return <>
     <p><code>{snapshot.id}</code> · {snapshot.published_at ? t("发布于 {0}（北京时间）", formatTime(snapshot.published_at)) : t("预览")}</p>
-    <div className="table-scroll" tabIndex={0} role="region" aria-label={t("正式排名")}>
+    <ScrollTable label={t("正式排名")}>
       <table><thead><tr><th>{t("名次")}</th><th>{t("队伍")}</th><th className="numeric">{t("总分")}</th><th className="numeric">{t("净收益率")}</th><th className="numeric">{t("量化分")}</th><th className="numeric">{t("报告分")}</th></tr></thead>
         <tbody>{snapshot.entries.map(item => <tr key={item.team_id}><td>{item.rank}</td><th scope="row">{item.team_name}</th>
           <td className="numeric">{item.total_score}</td><td className="numeric">{formatPercent(item.net_return)}</td>
           <td className="numeric">{item.quant_score}</td><td className="numeric">{item.report_score}</td></tr>)}</tbody></table>
-    </div>
+    </ScrollTable>
     {!!snapshot.unranked?.length && <><h2>{t("未排名队伍")}</h2><ul>{snapshot.unranked.map(item =>
       <li key={item.team_id}>{item.team_name} · {item.status === 'REPORT_MISSING' ? t("缺交报告") : t("正式任务失败")}</li>)}</ul></>}
   </>

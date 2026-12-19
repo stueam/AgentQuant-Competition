@@ -8,7 +8,7 @@ import type { Result, Run, Submission } from '../api'
 import { formatInteger, formatMoney, formatPercent, formatTime } from '../format'
 import { catalogQuery, datasetQuery, isPending, resultPart, runQuery } from '../queries'
 import type { ValidationAccess } from '../session'
-import { Feedback, Loading } from '../ui'
+import { Feedback, Loading, ScrollTable } from '../ui'
 import type { WorkspaceState } from './workspace'
 import { versionLabel } from './workspace'
 import { rememberRun } from './run-history'
@@ -147,7 +147,7 @@ function ResultDetails({ scope, runId, testWindow }: { scope: string; runId: str
         {trades.data?.total === 0 && <p className="empty">{t("本次验证无成交。")}</p>}
         {trades.data && trades.data.total > 0 && trades.data.items.length === 0 && <p className="empty">{t("此页暂无成交。")}</p>}
         {!!trades.data?.items.length && (
-          <div className="table-scroll" tabIndex={0} role="region" aria-label={t("成交明细")}>
+          <ScrollTable label={t("成交明细")}>
             <table>
               <thead><tr><th scope="col">{t("交易日")}</th><th scope="col">{t("标的")}</th><th scope="col">{t("方向")}</th>
                 <th scope="col" className="numeric">{t("数量")}</th><th scope="col" className="numeric">{t("价格")}</th><th scope="col" className="numeric">{t("费用")}</th></tr></thead>
@@ -161,7 +161,7 @@ function ResultDetails({ scope, runId, testWindow }: { scope: string; runId: str
                 </tr>
               ))}</tbody>
             </table>
-          </div>
+          </ScrollTable>
         )}
         {(page > 0 || (total ?? 0) > pageSize) && (
           <nav className="pagination" aria-label={t("成交分页")}>
@@ -199,14 +199,14 @@ function EquityRange({ points }: { points: Result['equity'] }) {
       <details>
         <summary>{t("查看净值数值表")}</summary>
         <label className="inline-check"><input type="checkbox" checked={showAll} onChange={event => setShowAll(event.target.checked)} />{t("显示完整已加载序列")}</label>
-        <div className="table-scroll" role="region" aria-label={t("逐日净值")} tabIndex={0}>
+        <ScrollTable label={t("逐日净值")}>
           <table>
             <thead><tr><th scope="col">{t("交易日")}</th><th scope="col" className="numeric">{t("净值")}</th></tr></thead>
             <tbody>{rows.map(point => (
               <tr key={point.trading_date}><td>{point.trading_date}</td><td className="numeric">{formatMoney(point.equity)}</td></tr>
             ))}</tbody>
           </table>
-        </div>
+        </ScrollTable>
       </details>
     </>
   )
