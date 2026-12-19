@@ -94,8 +94,23 @@ def test_credit_limit_applies_to_cash_borrowing_and_cannot_be_stacked():
     events = [event for event in result.financing if event.kind == 'BORROW']
     assert (events[0].status, events[0].executed_amount) == ('PARTIAL', 50000)
     assert (events[1].status, events[1].executed_amount) == ('REJECTED', 0)
+    assert [event.reason for event in events] == ['CREDIT_LIMIT', 'CREDIT_LIMIT']
     assert result.accounts[-1].cash == 150000
     assert result.accounts[-1].available_credit == 0
+
+
+def test_repayment_exceeding_debt_distinguishes_partial_fill_from_rejection():
+    strategy = Planned(Keep(financing=Borrow(amount='1000')), Keep(financing=Repay(amount='1500')),
+                       Keep(financing=Repay(amount='500')))
+    result = evaluate(dataset(row(), row(), row(), row()), strategy, rules(annual_interest_rate=0))
+    assert [(event.kind, event.status, event.executed_amount, event.reason) for event in result.financing
+            if event.kind in ('BORROW', 'REPAY')] == [
+        ('BORROW', 'FILLED', 1000, None),
+        ('REPAY', 'PARTIAL', 1000, 'NO_DEBT'),
+        ('REPAY', 'REJECTED', 0, 'NO_DEBT'),
+    ]
+    assert result.accounts[-1].cash == 100000
+    assert result.metrics.final_debt == 0
 
 
 def test_return_to_auto_sweeps_cash_and_clears_debt():

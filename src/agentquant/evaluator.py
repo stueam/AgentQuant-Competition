@@ -287,6 +287,9 @@ class _Portfolio:
                 self.pending.financing if self.pending else None,
                 self.pending.financing_mode if self.pending else None,
             )
+        return self._execute_cash_orders(day, market, rules)
+
+    def _execute_cash_orders(self, day: MarketDay, market: dict[str, MarketRow], rules: Rules) -> dict[str, int]:
         bought_today: dict[str, int] = {}
         opening_cash = self.margin.cash
         for asset, quantity in sorted(self.orders.items(), key=lambda item: (item[1] > 0, item[0])):
