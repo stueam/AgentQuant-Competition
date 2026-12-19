@@ -154,7 +154,7 @@ function ResultDetails({ scope, runId, testWindow }: { scope: string; runId: str
               <tbody>{trades.data.items.map((trade, index) => (
                 <tr key={trades.data.offset + index}>
                   <td><time dateTime={trade.trading_date}>{trade.trading_date}</time></td>
-                  <td><code>{trade.asset_id}</code></td><td>{trade.side === 'BUY' ? t("买入") : t("卖出")}</td>
+                  <td><code>{trade.asset_id}</code></td><td>{trade.source === 'RISK_CONTROL' ? t('系统强平') : trade.side === 'BUY' ? t("买入") : t("卖出")}</td>
                   <td className="numeric">{formatInteger(trade.shares)}</td>
                   <td className="numeric">{formatMoney(trade.price)}</td>
                   <td className="numeric">{formatMoney(trade.fee)}</td>

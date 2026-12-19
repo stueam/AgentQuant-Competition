@@ -87,6 +87,16 @@ export function Configuration({ csrf, refresh }: { csrf: string; refresh: () => 
       if (mode !== 'rehearsal') throw new Error(t("请检查正式配置"))
       const field = (key: string) => String(form.get(key) ?? '').trim()
       const time = (key: string) => field(key) ? field(key) + ':00+08:00' : undefined
+      let trading = optionalJson<Schema['Rules-Input']>(form, 'trading')
+      if (form.get('financing') === 'on') {
+        trading = {
+          ...(trading ?? { version: 'daily-margin-v1', initial_cash: '100000.00', fee_bps: '2', lot_size: 100,
+            slippage_bps: '0', min_commission: '0', sell_tax_bps: '0', transfer_fee_bps: '0',
+            allow_odd_lot_sale: true, money_decimals: 2, rounding: 'ROUND_HALF_UP', cost_schedule: [] }),
+          financing_enabled: true, execution_model: 'margin_next_open', max_weight_bps: 15000,
+          max_exposure_bps: 15000, annual_interest_rate: '0.08', warning_equity_ratio: '0.60', liquidation_equity_ratio: '0.55',
+        }
+      }
       return api.configure({
         validation_deadline: time('deadline')!, official_ready_at: time('ready')!,
         daily_validation_limit: Number(field('limit')), max_worker_attempts: Number(field('attempts')),
@@ -94,7 +104,7 @@ export function Configuration({ csrf, refresh }: { csrf: string; refresh: () => 
         official_dataset_id: rehearsalDataset,
         official_first_date: field('first') || undefined, official_last_date: field('last') || undefined,
         report_deadline: time('report'), report_supplement_deadline: time('supplement'),
-        trading_rules: optionalJson<Schema['Rules-Input']>(form, 'trading'),
+        trading_rules: trading,
         scoring_rules: optionalJson<Schema['ScoringRules-Input']>(form, 'scoring'),
       }, csrf)
     },
@@ -119,7 +129,10 @@ export function Configuration({ csrf, refresh }: { csrf: string; refresh: () => 
       <label>{t("每队每日验证上限")}<input type="number" name="limit" min="1" max="1000" defaultValue="20" required /></label>
       <label>{t("最大执行尝试次数")}<input type="number" name="attempts" min="1" max="10" defaultValue="2" required /></label>
       <label>{t("量化权重（%）")}<input type="number" name="weight" min=".01" max="99.99" step=".01" required /></label>
-    </div><details><summary>{t("正式数据、报告窗口与规则版本")}</summary><div className="fields-grid">
+    </div>
+      <label className="inline-check"><input type="checkbox" name="financing" />{t('启用融资账户（最高1.5倍）')}</label>
+      <p className="muted">{t('融资年利率8%，按自然日计息；自有资金占比低于60%预警、55%强平。赛事配置生效后锁定。')}</p>
+      <details><summary>{t("正式数据、报告窗口与规则版本")}</summary><div className="fields-grid">
       <p>{t("正式数据 ID")} · <code>{rehearsalDataset}</code></p>
       <label>{t("首个交易日")}<input type="date" name="first" /></label><label>{t("最后交易日")}<input type="date" name="last" /></label>
       <label>{t("报告截止（北京时间）")}<input type="datetime-local" name="report" /></label>

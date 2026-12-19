@@ -7,6 +7,7 @@ import { formatMoney } from '../format'
 import { useLanguage } from '../i18n'
 import { resultPart } from '../queries'
 import { Feedback, Loading } from '../ui'
+import { riskLabels } from './financing'
 
 const TradeReplay = lazy(() => import('./trade-replay'))
 const adjustmentLabels = {
@@ -57,6 +58,14 @@ export function ResultReplay({ scope, runId, officialResult, testWindow }: {
       } />
     </Suspense>}
     {download.error && <Feedback error={download.error} />}
+    {result?.accounts?.some(account => account.financing_enabled) && <section className="panel">
+      <h2>{t('融资账户')}</h2>
+      <dl className="metrics">
+        <div><dt>{t('累计融资利息')}</dt><dd>{formatMoney(result.metrics.total_interest ?? 0)}</dd></div>
+        <div><dt>{t('期末债务')}</dt><dd>{formatMoney(result.metrics.final_debt ?? 0)}</dd></div>
+        <div><dt>{t('风控状态')}</dt><dd>{t(riskLabels[result.accounts.at(-1)?.risk_status ?? 'NORMAL'])}</dd></div>
+      </dl>
+    </section>}
     {!!result?.adjustments?.length && <details className="panel">
       <summary>{t('公司行动 · {0} 条', result.adjustments.length)}</summary>
       <div className="table-scroll">

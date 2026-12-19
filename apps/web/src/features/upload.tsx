@@ -10,6 +10,7 @@ import { readLocal, validationStorageKey, writeLocal } from '../storage'
 import { DownloadLink } from './download-link'
 import { Feedback } from '../ui'
 import { useCompetition } from './competition-status'
+const financingTemplate = new URL('../../../../entrants/agentquant-manual-financing-v1.zip?no-inline', import.meta.url).href
 
 export default function StrategyUpload() {
   const navigate = useNavigate()
@@ -106,6 +107,8 @@ export function UploadDialog({ onClose }: { onClose: (selected?: Submission) => 
       <section className="submission-form upload-form" onDragOver={event => event.preventDefault()}
         onDrop={event => { event.preventDefault(); pick(event.dataTransfer.files[0]) }}>
         <p>{t("ZIP 根目录放置 manifest.json 和入口文件。压缩包最多 2 MiB，解压最多 16 MiB、128 项。")}</p>
+        <p><a className="text-link" href={financingTemplate} download="agentquant-manual-financing-v1.zip">{t('下载自主融资策略模板')}</a></p>
+        <p className="muted">{t('可在策略中按交易日指定借款、部分还款或全部还款；指令在下一交易日开盘执行，系统风控优先。')}</p>
         <label className="drop-target" htmlFor="strategy-zip"><UploadCloud size={30} />{t("选择或拖入 ZIP")}</label>
         <input ref={fileInput} id="strategy-zip" type="file" accept=".zip,application/zip" disabled={transfer.isPending || save.isPending}
           onChange={event => pick(event.target.files?.[0])} />
