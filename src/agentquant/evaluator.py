@@ -71,6 +71,17 @@ class MarketDay(Contract):
     factors: tuple[TimedFactors, ...]
     actions: tuple[AccountAction, ...] = ()
 
+    def check_assets(self) -> None:
+        market = {row.asset_id for row in self.market}
+        factors = {row.asset_id for row in self.factors}
+        actions = {row.asset_id for row in self.actions}
+        if len(market) != len(self.market):
+            raise ValueError("market rows must have unique assets")
+        if len(factors) != len(self.factors) or not factors <= market:
+            raise ValueError("factor rows must have unique, known assets")
+        if len(actions) != len(self.actions):
+            raise ValueError("account actions must have unique assets")
+
 
 class Dataset(Contract):
     schema_version: Literal["1", "3"]
@@ -88,15 +99,7 @@ class Dataset(Contract):
         if clocks != sorted(set(clocks)):
             raise ValueError("decision times must be unique and in order")
         for day in self.days:
-            market = {row.asset_id for row in day.market}
-            factors = {row.asset_id for row in day.factors}
-            actions = {row.asset_id for row in day.actions}
-            if len(market) != len(day.market):
-                raise ValueError("market rows must have unique assets")
-            if len(factors) != len(day.factors) or not factors <= market:
-                raise ValueError("factor rows must have unique, known assets")
-            if len(actions) != len(day.actions):
-                raise ValueError("account actions must have unique assets")
+            day.check_assets()
         if self.corporate_actions and self.schema_version != "3":
             raise ValueError("normalized corporate actions require schema_version 3")
         if self.schema_version == "3" and any(day.actions for day in self.days):
@@ -137,14 +140,10 @@ class CorporateLedger:
         precedence = {"cash_dividend": 0, "share_change": 1, "cash_settlement": 2}
         for event in sorted(events, key=lambda event: (precedence[event.kind], event.asset_id, event.id)):
             asset = event.asset_id
-            if asset in self.settled:
-                raise MarketDataError(f"{event.id}: action on an already settled security")
-            if event.kind != "cash_settlement" and asset in previously_locked:
-                raise MarketDataError(f"{event.id}: overlapping entitlement on pending shares")
+            self._check_entitlement(event, previously_locked)
             if asset in orders:
                 shortfalls.append(shortfall(day, asset, orders.pop(asset), "CORPORATE_ACTION"))
             shares = entitlements.get(asset, 0)
-            net = event.cash_per_share if event.net_cash_per_share is None else event.net_cash_per_share
             if event.kind == "cash_settlement":
                 shares = holdings.pop(asset, 0)
                 self.locked.pop(asset, None)
@@ -153,37 +152,61 @@ class CorporateLedger:
             if not shares:
                 continue
             if event.kind == "share_change":
-                if asset in changed_shares:
-                    raise MarketDataError(f"{event.id}: overlapping share changes")
-                changed_shares.add(asset)
-                delta = Decimal(shares) * (event.share_multiplier - 1)
-                if delta != delta.to_integral_value():
-                    raise MarketDataError(f"{event.id}: fractional shares require a settlement rule")
-                quantity = int(delta)
-                holdings[asset] += quantity
-                marks[asset] /= event.share_multiplier
-                tradable = event.tradable_date or current
-                if quantity > 0 and tradable > current:
-                    self.locked[asset] = (quantity, tradable)
-                self.adjustments.append(AccountAdjustment(
-                    trading_date=current, action_id=event.id, asset_id=asset,
-                    kind="SHARE_CHANGE", shares_delta=quantity,
-                ))
+                self._change_shares(event, current, shares, changed_shares, holdings, marks)
                 continue
-            if event.kind == "cash_dividend":
-                marks[asset] -= event.cash_per_share
-                if marks[asset] <= 0:
-                    raise MarketDataError(f"{event.id}: invalid ex-dividend valuation mark")
-            amount = rules.money(shares * net)
-            self.receivables[event.id] = (asset, amount, event.payment_date or current)
-            self.adjustments.append(AccountAdjustment(
-                trading_date=current, action_id=event.id, asset_id=asset,
-                kind="DIVIDEND" if event.kind == "cash_dividend" else "CASH_SETTLEMENT",
-                receivable_delta=amount, tax=rules.money(shares * event.cash_per_share) - amount,
-                shares_delta=-shares if event.kind == "cash_settlement" else 0,
-            ))
+            self._record_cash(event, current, shares, marks, rules)
+        return self._collect_payments(current)
+
+    def _check_entitlement(self, event: CorporateAction, previously_locked: set[str]) -> None:
+        asset = event.asset_id
+        if asset in self.settled:
+            raise MarketDataError(f"{event.id}: action on an already settled security")
+        if event.kind != "cash_settlement" and asset in previously_locked:
+            raise MarketDataError(f"{event.id}: overlapping entitlement on pending shares")
+
+    def _change_shares(
+        self, event: CorporateAction, current: date, shares: int, changed_shares: set[str],
+        holdings: dict[str, int], marks: dict[str, Decimal],
+    ) -> None:
+        asset = event.asset_id
+        if asset in changed_shares:
+            raise MarketDataError(f"{event.id}: overlapping share changes")
+        changed_shares.add(asset)
+        delta = Decimal(shares) * (event.share_multiplier - 1)
+        if delta != delta.to_integral_value():
+            raise MarketDataError(f"{event.id}: fractional shares require a settlement rule")
+        quantity = int(delta)
+        holdings[asset] += quantity
+        marks[asset] /= event.share_multiplier
+        tradable = event.tradable_date or current
+        if quantity > 0 and tradable > current:
+            self.locked[asset] = (quantity, tradable)
+        self.adjustments.append(AccountAdjustment(
+            trading_date=current, action_id=event.id, asset_id=asset,
+            kind="SHARE_CHANGE", shares_delta=quantity,
+        ))
+
+    def _record_cash(
+        self, event: CorporateAction, current: date, shares: int, marks: dict[str, Decimal], rules: Rules,
+    ) -> None:
+        asset = event.asset_id
+        net = event.cash_per_share if event.net_cash_per_share is None else event.net_cash_per_share
+        if event.kind == "cash_dividend":
+            marks[asset] -= event.cash_per_share
+            if marks[asset] <= 0:
+                raise MarketDataError(f"{event.id}: invalid ex-dividend valuation mark")
+        amount = rules.money(shares * net)
+        self.receivables[event.id] = (asset, amount, event.payment_date or current)
+        self.adjustments.append(AccountAdjustment(
+            trading_date=current, action_id=event.id, asset_id=asset,
+            kind="DIVIDEND" if event.kind == "cash_dividend" else "CASH_SETTLEMENT",
+            receivable_delta=amount, tax=rules.money(shares * event.cash_per_share) - amount,
+            shares_delta=-shares if event.kind == "cash_settlement" else 0,
+        ))
+
+    def _collect_payments(self, current: date) -> Decimal:
         paid = Decimal(0)
-        for action_id, (asset, amount, payable) in list(self.receivables.items()):
+        for action_id, (asset, amount, payable) in self.receivables.copy().items():
             if payable <= current:
                 paid += amount
                 del self.receivables[action_id]
@@ -410,6 +433,14 @@ def shortfall(day: MarketDay, asset: str, quantity: int, reason: ShortfallReason
     )
 
 
+def _round_target(current: int, desired: Decimal, lot: int, allow_odd_lot_sale: bool) -> int:
+    if desired >= current:
+        return current + int((desired - current) // lot) * lot
+    if allow_odd_lot_sale:
+        return int(desired // lot) * lot
+    return current - int((current - desired) // lot) * lot
+
+
 def target_orders(
     decision: Decision, holdings: dict[str, int], market: dict[str, MarketRow],
     marks: dict[str, Decimal], nav: Decimal, rules: Rules,
@@ -425,40 +456,33 @@ def target_orders(
         row = market.get(asset)
         if row is None or asset not in marks or weight > rules.max_weight_bps:
             raise ValueError("target asset or weight is not allowed")
-        lot = row.lot_size or rules.lot_size
         current = holdings.get(asset, 0)
         desired = nav * weight / BASIS_POINTS / marks[asset]
-        if desired >= current:
-            target = current + int((desired - current) // lot) * lot
-        elif rules.allow_odd_lot_sale:
-            target = int(desired // lot) * lot
-        else:
-            target = current - int((current - desired) // lot) * lot
+        target = _round_target(current, desired, row.lot_size or rules.lot_size, rules.allow_odd_lot_sale)
         if (not row.in_universe or not row.buyable or row.suspended) and (not current or target > current):
             raise ValueError("target would open or increase a position in an ineligible asset")
         orders[asset] = target - current
     return {asset: quantity for asset, quantity in orders.items() if quantity}
 
 
-def execute_order(
-    trading_date: date, row: MarketRow, quantity: int, cash: Decimal, held: int, rules: Rules,
-    *, sellable: int | None = None,
-) -> tuple[Trade | None, int, ShortfallReason]:
-    buy = quantity > 0
-    requested = abs(quantity)
+def _opening_restriction(row: MarketRow, buy: bool) -> ShortfallReason | None:
     if row.suspended:
-        return None, quantity, "SUSPENDED"
+        return "SUSPENDED"
     if buy and not row.in_universe:
-        return None, quantity, "OUTSIDE_UNIVERSE"
+        return "OUTSIDE_UNIVERSE"
     if not (row.buyable if buy else row.sellable):
-        return None, quantity, "DIRECTION_BLOCKED"
+        return "DIRECTION_BLOCKED"
     if row.open is None:
-        return None, quantity, "OPEN_UNAVAILABLE"
+        return "OPEN_UNAVAILABLE"
     limit = row.upper_limit if buy else row.lower_limit
     if limit is not None and (row.open >= limit if buy else row.open <= limit):
-        return None, quantity, "PRICE_LIMIT"
+        return "PRICE_LIMIT"
+    return None
 
-    costs = rules.costs_on(trading_date)
+
+def _opening_capacity(
+    trading_date: date, row: MarketRow, requested: int, rules: Rules,
+) -> tuple[int, ShortfallReason]:
     shares = min(requested, rules.max_order_shares or requested)
     reason: ShortfallReason = "ORDER_LIMIT"
     if rules.max_participation_bps is not None:
@@ -467,28 +491,60 @@ def execute_order(
         capacity = row.opening_volume * rules.max_participation_bps // BASIS_POINTS
         if capacity < shares:
             shares, reason = capacity, "VOLUME_LIMIT"
-    direction = 1 if buy else -1
+    return shares, reason
+
+
+def _execution_price(row: MarketRow, direction: int, costs: TradingCosts, rules: Rules) -> Decimal | None:
+    buy = direction > 0
+    limit = row.upper_limit if buy else row.lower_limit
     price = row.open * (BASIS_POINTS + direction * costs.slippage_bps) / BASIS_POINTS
     if rules.execution_model in ("next_open_cash_reserved", "margin_next_open") and (
         (row.upper_limit is not None and price > row.upper_limit)
         or (row.lower_limit is not None and price < row.lower_limit)
     ):
-        return None, quantity, "SLIPPAGE_OUTSIDE_LIMIT"
+        return None
     if limit is not None:
         price = min(price, limit) if buy else max(price, limit)
+    return price
+
+
+def _buy_capacity(
+    shares: int, held: int, lot: int, price: Decimal, cash: Decimal, costs: TradingCosts, rules: Rules,
+    reason: ShortfallReason,
+) -> tuple[int, ShortfallReason]:
+    if rules.max_position_shares is not None and held + shares > rules.max_position_shares:
+        shares = max(0, rules.max_position_shares - held)
+        reason = "POSITION_LIMIT"
+    if shares % lot:
+        shares = shares // lot * lot
+        reason = "LOT_SIZE"
+    affordable = affordable_shares(shares, price, cash, costs, lot, rules)
+    if affordable < shares:
+        shares = affordable
+        reason = "INSUFFICIENT_CASH"
+    return shares, reason
+
+
+def execute_order(
+    trading_date: date, row: MarketRow, quantity: int, cash: Decimal, held: int, rules: Rules,
+    *, sellable: int | None = None,
+) -> tuple[Trade | None, int, ShortfallReason]:
+    buy = quantity > 0
+    requested = abs(quantity)
+    blocked = _opening_restriction(row, buy)
+    if blocked is not None:
+        return None, quantity, blocked
+
+    costs = rules.costs_on(trading_date)
+    shares, reason = _opening_capacity(trading_date, row, requested, rules)
+    direction = 1 if buy else -1
+    price = _execution_price(row, direction, costs, rules)
+    if price is None:
+        return None, quantity, "SLIPPAGE_OUTSIDE_LIMIT"
     lot = row.lot_size or rules.lot_size
 
     if buy:
-        if rules.max_position_shares is not None and held + shares > rules.max_position_shares:
-            shares = max(0, rules.max_position_shares - held)
-            reason = "POSITION_LIMIT"
-        if shares % lot:
-            shares = shares // lot * lot
-            reason = "LOT_SIZE"
-        affordable = affordable_shares(shares, price, cash, costs, lot, rules)
-        if affordable < shares:
-            shares = affordable
-            reason = "INSUFFICIENT_CASH"
+        shares, reason = _buy_capacity(shares, held, lot, price, cash, costs, rules, reason)
     else:
         available = held if sellable is None else sellable
         if shares > available:
