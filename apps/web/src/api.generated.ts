@@ -1154,6 +1154,55 @@ export interface components {
             receivables: string;
             /** Market Value */
             market_value?: string | null;
+            /**
+             * Financing Enabled
+             * @default false
+             */
+            financing_enabled: boolean;
+            /**
+             * Total Assets
+             * @default 0
+             */
+            total_assets: string;
+            /**
+             * Equity
+             * @default 0
+             */
+            equity: string;
+            /**
+             * Loan Principal
+             * @default 0
+             */
+            loan_principal: string;
+            /**
+             * Interest Due
+             * @default 0
+             */
+            interest_due: string;
+            /**
+             * Total Interest
+             * @default 0
+             */
+            total_interest: string;
+            /** Equity Ratio */
+            equity_ratio?: string | null;
+            /**
+             * Risk Status
+             * @default NORMAL
+             * @enum {string}
+             */
+            risk_status: "NORMAL" | "WARNING" | "FORCED_LIQUIDATION" | "BANKRUPT" | "DEFAULTED";
+            /**
+             * Financing Mode
+             * @default auto
+             * @enum {string}
+             */
+            financing_mode: "auto" | "manual";
+            /**
+             * Available Credit
+             * @default 0
+             */
+            available_credit: string;
         };
         /** ArchiveRuntime */
         ArchiveRuntime: {
@@ -1255,6 +1304,16 @@ export interface components {
             kind: "baseline";
             /** Baseline Id */
             baseline_id: string;
+        };
+        /** Borrow */
+        Borrow: {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            action: "BORROW";
+            /** Amount */
+            amount: string;
         };
         /** CaptainTransfer */
         CaptainTransfer: {
@@ -1584,6 +1643,11 @@ export interface components {
              * @default []
              */
             adjustments: components["schemas"]["AccountAdjustment"][];
+            /**
+             * Financing
+             * @default []
+             */
+            financing: components["schemas"]["FinancingEvent"][];
         };
         /** ExclusionDecision */
         ExclusionDecision: {
@@ -1619,6 +1683,72 @@ export interface components {
             status: "REPORT_MISSING" | "OFFICIAL_RUN_FAILED";
             /** Reason */
             reason: string;
+        };
+        /** FinancingEvent */
+        FinancingEvent: {
+            /**
+             * Trading Date
+             * Format: date
+             */
+            trading_date: string;
+            /**
+             * Phase
+             * @default OPEN
+             * @enum {string}
+             */
+            phase: "OPEN" | "CLOSE";
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "BORROW" | "REPAY" | "INTEREST" | "RISK_STATUS" | "MODE_CHANGE";
+            /**
+             * Cash Delta
+             * @default 0
+             */
+            cash_delta: string;
+            /**
+             * Principal Delta
+             * @default 0
+             */
+            principal_delta: string;
+            /**
+             * Interest Delta
+             * @default 0
+             */
+            interest_delta: string;
+            /**
+             * Risk Status
+             * @default NORMAL
+             * @enum {string}
+             */
+            risk_status: "NORMAL" | "WARNING" | "FORCED_LIQUIDATION" | "BANKRUPT" | "DEFAULTED";
+            /**
+             * Note
+             * @default
+             */
+            note: string;
+            /**
+             * Source
+             * @default SYSTEM
+             * @enum {string}
+             */
+            source: "SYSTEM" | "STRATEGY" | "RISK_CONTROL";
+            /** Requested Amount */
+            requested_amount?: string | null;
+            /**
+             * Executed Amount
+             * @default 0
+             */
+            executed_amount: string;
+            /**
+             * Status
+             * @default FILLED
+             * @enum {string}
+             */
+            status: "FILLED" | "PARTIAL" | "REJECTED";
+            /** Reason */
+            reason?: string | null;
         };
         /** FreezeReceipt */
         FreezeReceipt: {
@@ -1726,6 +1856,10 @@ export interface components {
         };
         /** Keep */
         Keep: {
+            /** Financing */
+            financing?: (components["schemas"]["Borrow"] | components["schemas"]["Repay"] | components["schemas"]["RepayAll"]) | null;
+            /** Financing Mode */
+            financing_mode?: ("auto" | "manual") | null;
             /**
              * @description discriminator enum property added by openapi-typescript
              * @enum {string}
@@ -1824,6 +1958,21 @@ export interface components {
             max_drawdown: string;
             /** Total Fees */
             total_fees: string;
+            /**
+             * Total Interest
+             * @default 0
+             */
+            total_interest: string;
+            /**
+             * Final Debt
+             * @default 0
+             */
+            final_debt: string;
+            /**
+             * Bankrupt
+             * @default false
+             */
+            bankrupt: boolean;
         };
         /** OfficialBatch */
         OfficialBatch: {
@@ -1912,7 +2061,13 @@ export interface components {
              * Reason
              * @enum {string}
              */
-            reason: "CORPORATE_ACTION" | "SUSPENDED" | "OUTSIDE_UNIVERSE" | "DIRECTION_BLOCKED" | "PRICE_LIMIT" | "OPEN_UNAVAILABLE" | "ORDER_LIMIT" | "POSITION_LIMIT" | "LOT_SIZE" | "INSUFFICIENT_CASH" | "INSUFFICIENT_SHARES" | "VOLUME_LIMIT" | "SLIPPAGE_OUTSIDE_LIMIT";
+            reason: "CORPORATE_ACTION" | "SUSPENDED" | "OUTSIDE_UNIVERSE" | "DIRECTION_BLOCKED" | "PRICE_LIMIT" | "OPEN_UNAVAILABLE" | "ORDER_LIMIT" | "POSITION_LIMIT" | "LOT_SIZE" | "INSUFFICIENT_CASH" | "INSUFFICIENT_SHARES" | "VOLUME_LIMIT" | "SLIPPAGE_OUTSIDE_LIMIT" | "LEVERAGE_LIMIT" | "RISK_CONTROL_CANCELLED";
+            /**
+             * Source
+             * @default STRATEGY
+             * @enum {string}
+             */
+            source: "STRATEGY" | "RISK_CONTROL";
         };
         /** Register */
         Register: {
@@ -1930,6 +2085,24 @@ export interface components {
              * @enum {string}
              */
             role: "participant" | "organizer" | "reviewer";
+        };
+        /** Repay */
+        Repay: {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            action: "REPAY";
+            /** Amount */
+            amount: string;
+        };
+        /** RepayAll */
+        RepayAll: {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            action: "REPAY_ALL";
         };
         /** ReplayDay */
         ReplayDay: {
@@ -2141,7 +2314,32 @@ export interface components {
              * @default next_open_sequential
              * @enum {string}
              */
-            execution_model: "next_open_sequential" | "next_open_cash_reserved";
+            execution_model: "next_open_sequential" | "next_open_cash_reserved" | "margin_next_open";
+            /**
+             * Financing Enabled
+             * @default false
+             */
+            financing_enabled: boolean;
+            /**
+             * Max Exposure Bps
+             * @default 15000
+             */
+            max_exposure_bps: number;
+            /**
+             * Annual Interest Rate
+             * @default 0.08
+             */
+            annual_interest_rate: number | string;
+            /**
+             * Warning Equity Ratio
+             * @default 0.60
+             */
+            warning_equity_ratio: number | string;
+            /**
+             * Liquidation Equity Ratio
+             * @default 0.55
+             */
+            liquidation_equity_ratio: number | string;
         };
         /** Rules */
         "Rules-Output": {
@@ -2212,7 +2410,32 @@ export interface components {
              * @default next_open_sequential
              * @enum {string}
              */
-            execution_model: "next_open_sequential" | "next_open_cash_reserved";
+            execution_model: "next_open_sequential" | "next_open_cash_reserved" | "margin_next_open";
+            /**
+             * Financing Enabled
+             * @default false
+             */
+            financing_enabled: boolean;
+            /**
+             * Max Exposure Bps
+             * @default 15000
+             */
+            max_exposure_bps: number;
+            /**
+             * Annual Interest Rate
+             * @default 0.08
+             */
+            annual_interest_rate: string;
+            /**
+             * Warning Equity Ratio
+             * @default 0.60
+             */
+            warning_equity_ratio: string;
+            /**
+             * Liquidation Equity Ratio
+             * @default 0.55
+             */
+            liquidation_equity_ratio: string;
         };
         /** Run */
         Run: {
@@ -2443,6 +2666,10 @@ export interface components {
         };
         /** Target */
         Target: {
+            /** Financing */
+            financing?: (components["schemas"]["Borrow"] | components["schemas"]["Repay"] | components["schemas"]["RepayAll"]) | null;
+            /** Financing Mode */
+            financing_mode?: ("auto" | "manual") | null;
             /**
              * @description discriminator enum property added by openapi-typescript
              * @enum {string}
@@ -2496,6 +2723,12 @@ export interface components {
             tax?: string | null;
             /** Transfer Fee */
             transfer_fee?: string | null;
+            /**
+             * Source
+             * @default STRATEGY
+             * @enum {string}
+             */
+            source: "STRATEGY" | "RISK_CONTROL";
         };
         /** TradePage */
         TradePage: {
