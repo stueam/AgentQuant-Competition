@@ -4,6 +4,7 @@ import type { ReplayMarket, Result } from '../api'
 import { formatDecimal, formatInteger } from '../format'
 import { useLanguage } from '../i18n'
 import { useReplayPalette } from './replay-chart'
+import { riskLabels } from './financing'
 
 export function ReplayStage({ market, result, asset, cursor, frameStart, equityByDate, priceExtent, positionAt, reducedMotion }: {
   market: ReplayMarket
@@ -26,6 +27,7 @@ export function ReplayStage({ market, result, asset, cursor, frameStart, equityB
   const [visibleDay, setVisibleDay] = useState(cursor)
   const date = market.days[cursor].trading_date
   const displayedDate = market.days[selectedDay ?? visibleDay].trading_date
+  const account = result.accounts?.find(point => point.trading_date === displayedDate)
   const initial = Number(result.metrics.initial_cash)
   const profit = (equityByDate.get(displayedDate) ?? initial) - initial
   const startDate = market.days[frameStart].trading_date
@@ -225,6 +227,15 @@ export function ReplayStage({ market, result, asset, cursor, frameStart, equityB
       <strong data-testid="stage-profit" data-value={profit.toFixed(2)}>{profit > 0 ? '+' : profit < 0 ? '−' : ''}{formatDecimal(Math.abs(profit))}</strong>
       <span>{t('收益率 {0}%', formatDecimal(profit / initial * 100))}</span>
     </div>
+    {account?.financing_enabled && <dl className="account-summary stage-financing" data-testid="stage-financing">
+      <div><dt>{t('融资模式')}</dt><dd>{t(account.financing_mode === 'manual' ? '自主' : '自动')}</dd></div>
+      <div><dt>{t('可借额度')}</dt><dd>{formatDecimal(account.available_credit ?? 0)}</dd></div>
+      <div><dt>{t('贷款本金')}</dt><dd>{formatDecimal(account.loan_principal ?? 0)}</dd></div>
+      <div><dt>{t('应付利息')}</dt><dd>{formatDecimal(account.interest_due ?? 0)}</dd></div>
+      <div><dt>{t('累计融资利息')}</dt><dd>{formatDecimal(account.total_interest ?? 0)}</dd></div>
+      <div><dt>{t('自有资金占比')}</dt><dd>{account.equity_ratio == null ? '—' : `${formatDecimal(Number(account.equity_ratio) * 100)}%`}</dd></div>
+      <div><dt>{t('风控状态')}</dt><dd>{t(riskLabels[account.risk_status ?? 'NORMAL'])}</dd></div>
+    </dl>}
     <footer><span>{t('日频记录 · 动画仅用于展示')}</span><span>{frameStart < cursor ? `${startDate} — ${date}` : t('第 {0} 个交易日', formatInteger(cursor + 1))}</span></footer>
   </div>
 }

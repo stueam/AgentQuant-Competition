@@ -130,7 +130,7 @@ build-frontend:
       context="$(mktemp -d)"
       mkdir -p "$context/apps" "$context/entrants"
       cp -R apps/web "$context/apps/"
-      cp entrants/agentquant-strategy-v1.zip entrants/sample-trace.jsonl "$context/entrants/"
+      cp entrants/agentquant-strategy-v1.zip entrants/agentquant-manual-financing-v1.zip entrants/sample-trace.jsonl "$context/entrants/"
       cat > "$context/nginx.conf" <<'NGINX'
       worker_processes 1;
       pid /tmp/nginx.pid;

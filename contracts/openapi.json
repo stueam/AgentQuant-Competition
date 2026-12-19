@@ -6898,6 +6898,73 @@
               }
             ],
             "title": "Market Value"
+          },
+          "financing_enabled": {
+            "type": "boolean",
+            "title": "Financing Enabled",
+            "default": false
+          },
+          "total_assets": {
+            "type": "string",
+            "title": "Total Assets",
+            "default": "0"
+          },
+          "equity": {
+            "type": "string",
+            "title": "Equity",
+            "default": "0"
+          },
+          "loan_principal": {
+            "type": "string",
+            "title": "Loan Principal",
+            "default": "0"
+          },
+          "interest_due": {
+            "type": "string",
+            "title": "Interest Due",
+            "default": "0"
+          },
+          "total_interest": {
+            "type": "string",
+            "title": "Total Interest",
+            "default": "0"
+          },
+          "equity_ratio": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Equity Ratio"
+          },
+          "risk_status": {
+            "type": "string",
+            "enum": [
+              "NORMAL",
+              "WARNING",
+              "FORCED_LIQUIDATION",
+              "BANKRUPT",
+              "DEFAULTED"
+            ],
+            "title": "Risk Status",
+            "default": "NORMAL"
+          },
+          "financing_mode": {
+            "type": "string",
+            "enum": [
+              "auto",
+              "manual"
+            ],
+            "title": "Financing Mode",
+            "default": "auto"
+          },
+          "available_credit": {
+            "type": "string",
+            "title": "Available Credit",
+            "default": "0"
           }
         },
         "additionalProperties": false,
@@ -7105,6 +7172,26 @@
           "baseline_id"
         ],
         "title": "BaselineSource"
+      },
+      "Borrow": {
+        "properties": {
+          "action": {
+            "type": "string",
+            "const": "BORROW",
+            "title": "Action",
+            "default": "BORROW"
+          },
+          "amount": {
+            "type": "string",
+            "title": "Amount"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "amount"
+        ],
+        "title": "Borrow"
       },
       "CaptainTransfer": {
         "properties": {
@@ -7967,6 +8054,14 @@
             "type": "array",
             "title": "Adjustments",
             "default": []
+          },
+          "financing": {
+            "items": {
+              "$ref": "#/components/schemas/FinancingEvent"
+            },
+            "type": "array",
+            "title": "Financing",
+            "default": []
           }
         },
         "additionalProperties": false,
@@ -8045,6 +8140,121 @@
           "reason"
         ],
         "title": "ExclusionInput"
+      },
+      "FinancingEvent": {
+        "properties": {
+          "trading_date": {
+            "type": "string",
+            "format": "date",
+            "title": "Trading Date"
+          },
+          "phase": {
+            "type": "string",
+            "enum": [
+              "OPEN",
+              "CLOSE"
+            ],
+            "title": "Phase",
+            "default": "OPEN"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "BORROW",
+              "REPAY",
+              "INTEREST",
+              "RISK_STATUS",
+              "MODE_CHANGE"
+            ],
+            "title": "Kind"
+          },
+          "cash_delta": {
+            "type": "string",
+            "title": "Cash Delta",
+            "default": "0"
+          },
+          "principal_delta": {
+            "type": "string",
+            "title": "Principal Delta",
+            "default": "0"
+          },
+          "interest_delta": {
+            "type": "string",
+            "title": "Interest Delta",
+            "default": "0"
+          },
+          "risk_status": {
+            "type": "string",
+            "enum": [
+              "NORMAL",
+              "WARNING",
+              "FORCED_LIQUIDATION",
+              "BANKRUPT",
+              "DEFAULTED"
+            ],
+            "title": "Risk Status",
+            "default": "NORMAL"
+          },
+          "note": {
+            "type": "string",
+            "title": "Note",
+            "default": ""
+          },
+          "source": {
+            "type": "string",
+            "enum": [
+              "SYSTEM",
+              "STRATEGY",
+              "RISK_CONTROL"
+            ],
+            "title": "Source",
+            "default": "SYSTEM"
+          },
+          "requested_amount": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Requested Amount"
+          },
+          "executed_amount": {
+            "type": "string",
+            "title": "Executed Amount",
+            "default": "0"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "FILLED",
+              "PARTIAL",
+              "REJECTED"
+            ],
+            "title": "Status",
+            "default": "FILLED"
+          },
+          "reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reason"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "trading_date",
+          "kind"
+        ],
+        "title": "FinancingEvent"
       },
       "FreezeReceipt": {
         "properties": {
@@ -8284,6 +8494,50 @@
       },
       "Keep": {
         "properties": {
+          "financing": {
+            "anyOf": [
+              {
+                "oneOf": [
+                  {
+                    "$ref": "#/components/schemas/Borrow"
+                  },
+                  {
+                    "$ref": "#/components/schemas/Repay"
+                  },
+                  {
+                    "$ref": "#/components/schemas/RepayAll"
+                  }
+                ],
+                "discriminator": {
+                  "propertyName": "action",
+                  "mapping": {
+                    "BORROW": "#/components/schemas/Borrow",
+                    "REPAY": "#/components/schemas/Repay",
+                    "REPAY_ALL": "#/components/schemas/RepayAll"
+                  }
+                }
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Financing"
+          },
+          "financing_mode": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "auto",
+                  "manual"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Financing Mode"
+          },
           "action": {
             "type": "string",
             "const": "KEEP",
@@ -8481,6 +8735,21 @@
           "total_fees": {
             "type": "string",
             "title": "Total Fees"
+          },
+          "total_interest": {
+            "type": "string",
+            "title": "Total Interest",
+            "default": "0"
+          },
+          "final_debt": {
+            "type": "string",
+            "title": "Final Debt",
+            "default": "0"
+          },
+          "bankrupt": {
+            "type": "boolean",
+            "title": "Bankrupt",
+            "default": false
           }
         },
         "additionalProperties": false,
@@ -8713,9 +8982,20 @@
               "INSUFFICIENT_CASH",
               "INSUFFICIENT_SHARES",
               "VOLUME_LIMIT",
-              "SLIPPAGE_OUTSIDE_LIMIT"
+              "SLIPPAGE_OUTSIDE_LIMIT",
+              "LEVERAGE_LIMIT",
+              "RISK_CONTROL_CANCELLED"
             ],
             "title": "Reason"
+          },
+          "source": {
+            "type": "string",
+            "enum": [
+              "STRATEGY",
+              "RISK_CONTROL"
+            ],
+            "title": "Source",
+            "default": "STRATEGY"
           }
         },
         "additionalProperties": false,
@@ -8776,6 +9056,39 @@
           "role"
         ],
         "title": "RegistrationInvite"
+      },
+      "Repay": {
+        "properties": {
+          "action": {
+            "type": "string",
+            "const": "REPAY",
+            "title": "Action",
+            "default": "REPAY"
+          },
+          "amount": {
+            "type": "string",
+            "title": "Amount"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "amount"
+        ],
+        "title": "Repay"
+      },
+      "RepayAll": {
+        "properties": {
+          "action": {
+            "type": "string",
+            "const": "REPAY_ALL",
+            "title": "Action",
+            "default": "REPAY_ALL"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "title": "RepayAll"
       },
       "ReplayDay": {
         "properties": {
@@ -9239,7 +9552,7 @@
           },
           "max_weight_bps": {
             "type": "integer",
-            "maximum": 10000.0,
+            "maximum": 15000.0,
             "exclusiveMinimum": 0.0,
             "title": "Max Weight Bps",
             "default": 10000
@@ -9315,10 +9628,65 @@
             "type": "string",
             "enum": [
               "next_open_sequential",
-              "next_open_cash_reserved"
+              "next_open_cash_reserved",
+              "margin_next_open"
             ],
             "title": "Execution Model",
             "default": "next_open_sequential"
+          },
+          "financing_enabled": {
+            "type": "boolean",
+            "title": "Financing Enabled",
+            "default": false
+          },
+          "max_exposure_bps": {
+            "type": "integer",
+            "maximum": 15000.0,
+            "minimum": 10000.0,
+            "title": "Max Exposure Bps",
+            "default": 15000
+          },
+          "annual_interest_rate": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 1.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "string"
+              }
+            ],
+            "title": "Annual Interest Rate",
+            "default": "0.08"
+          },
+          "warning_equity_ratio": {
+            "anyOf": [
+              {
+                "type": "number",
+                "exclusiveMaximum": 1.0,
+                "exclusiveMinimum": 0.0
+              },
+              {
+                "type": "string"
+              }
+            ],
+            "title": "Warning Equity Ratio",
+            "default": "0.60"
+          },
+          "liquidation_equity_ratio": {
+            "anyOf": [
+              {
+                "type": "number",
+                "exclusiveMaximum": 1.0,
+                "exclusiveMinimum": 0.0
+              },
+              {
+                "type": "string"
+              }
+            ],
+            "title": "Liquidation Equity Ratio",
+            "default": "0.55"
           }
         },
         "additionalProperties": false,
@@ -9383,7 +9751,7 @@
           },
           "max_weight_bps": {
             "type": "integer",
-            "maximum": 10000.0,
+            "maximum": 15000.0,
             "exclusiveMinimum": 0.0,
             "title": "Max Weight Bps",
             "default": 10000
@@ -9459,10 +9827,38 @@
             "type": "string",
             "enum": [
               "next_open_sequential",
-              "next_open_cash_reserved"
+              "next_open_cash_reserved",
+              "margin_next_open"
             ],
             "title": "Execution Model",
             "default": "next_open_sequential"
+          },
+          "financing_enabled": {
+            "type": "boolean",
+            "title": "Financing Enabled",
+            "default": false
+          },
+          "max_exposure_bps": {
+            "type": "integer",
+            "maximum": 15000.0,
+            "minimum": 10000.0,
+            "title": "Max Exposure Bps",
+            "default": 15000
+          },
+          "annual_interest_rate": {
+            "type": "string",
+            "title": "Annual Interest Rate",
+            "default": "0.08"
+          },
+          "warning_equity_ratio": {
+            "type": "string",
+            "title": "Warning Equity Ratio",
+            "default": "0.60"
+          },
+          "liquidation_equity_ratio": {
+            "type": "string",
+            "title": "Liquidation Equity Ratio",
+            "default": "0.55"
           }
         },
         "additionalProperties": false,
@@ -10069,6 +10465,50 @@
       },
       "Target": {
         "properties": {
+          "financing": {
+            "anyOf": [
+              {
+                "oneOf": [
+                  {
+                    "$ref": "#/components/schemas/Borrow"
+                  },
+                  {
+                    "$ref": "#/components/schemas/Repay"
+                  },
+                  {
+                    "$ref": "#/components/schemas/RepayAll"
+                  }
+                ],
+                "discriminator": {
+                  "propertyName": "action",
+                  "mapping": {
+                    "BORROW": "#/components/schemas/Borrow",
+                    "REPAY": "#/components/schemas/Repay",
+                    "REPAY_ALL": "#/components/schemas/RepayAll"
+                  }
+                }
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Financing"
+          },
+          "financing_mode": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "auto",
+                  "manual"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Financing Mode"
+          },
           "action": {
             "type": "string",
             "const": "TARGET",
@@ -10208,6 +10648,15 @@
               }
             ],
             "title": "Transfer Fee"
+          },
+          "source": {
+            "type": "string",
+            "enum": [
+              "STRATEGY",
+              "RISK_CONTROL"
+            ],
+            "title": "Source",
+            "default": "STRATEGY"
           }
         },
         "additionalProperties": false,
@@ -10477,7 +10926,7 @@
           },
           "weight_bps": {
             "type": "integer",
-            "maximum": 10000.0,
+            "maximum": 15000.0,
             "minimum": 1.0,
             "title": "Weight Bps"
           }
