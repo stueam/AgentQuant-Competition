@@ -8,7 +8,7 @@ import { Chart, useReplayPalette } from "./replay-chart";
 import "./trade-replay.css";
 import { ReplayEvents } from "./replay-events";
 import { ReplayStage } from "./replay-stage";
-import { riskLabels } from './financing';
+import { riskLabels, tradeLabel } from './financing';
 
 // Asset IDs use the same code-unit order in every display language.
 function compareAssetIds(left: string, right: string) {
@@ -653,7 +653,7 @@ function ReplayPlayer({
           dayTrades.map(trade => (
             <button key={`${trade.trading_date}:${trade.asset_id}:${trade.side}`} onClick={() => setAsset(trade.asset_id)}>
               <b className={trade.side === "BUY" ? "replay-buy" : "replay-sell"}>
-                {trade.source === 'RISK_CONTROL' ? t('系统强平') : trade.side === "BUY" ? t("买入") : t("卖出")}
+                {t(tradeLabel(trade))}
               </b>
               {trade.asset_id}
               <span>

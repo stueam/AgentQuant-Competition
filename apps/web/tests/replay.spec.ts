@@ -20,7 +20,10 @@ async function mockReplay(page: Page, count = 4, testWindow?: 'quick' | 'full', 
     } }],
     order_shortfalls: [{ trading_date: '2026-10-10', asset_id: 'A001', side: 'BUY', shares: 100, reason: 'VOLUME_LIMIT' }],
     adjustments: [{ trading_date: '2026-10-11', asset_id: 'A001', kind: 'DIVIDEND', cash_delta: '0', receivable_delta: '100', shares_delta: 0, tax: '0' }],
-    financing: financed ? [{ trading_date: '2026-10-11', phase: 'CLOSE', kind: 'RISK_STATUS', risk_status: 'FORCED_LIQUIDATION', principal_delta: '0', interest_delta: '10', cash_delta: '0', note: '测试强平触发' },
+    financing: financed ? [
+      ...Array.from({ length: 2 }, () => ({ trading_date: '2026-10-11', phase: 'OPEN', kind: 'REPAY', source: 'RISK_CONTROL',
+        risk_status: 'FORCED_LIQUIDATION', principal_delta: '-1000', interest_delta: '0', cash_delta: '-1000' })),
+      { trading_date: '2026-10-11', phase: 'CLOSE', kind: 'RISK_STATUS', risk_status: 'FORCED_LIQUIDATION', principal_delta: '0', interest_delta: '10', cash_delta: '0', note: '测试强平触发' },
       { trading_date: '2026-10-11', phase: 'OPEN', kind: 'REPAY', risk_status: 'NORMAL', requested_amount: '5000', executed_amount: '3000', status: 'PARTIAL', source: 'STRATEGY', reason: 'INSUFFICIENT_CASH', principal_delta: '-3000', interest_delta: '0', cash_delta: '-3000' }] : [],
   }
   const run = { id: 'run-1', status: 'SUCCEEDED', submission_id: 'sub-1', dataset_id: 'validation', test_window: testWindow, rules_version: 'v2', created_at: '2026-10-12T12:00:00Z' }
@@ -46,6 +49,10 @@ async function mockReplay(page: Page, count = 4, testWindow?: 'quick' | 'full', 
 }
 
 test('融资舞台随日期切换本金与风控状态，并能查看触发 Trace', async ({ page }) => {
+  const keyErrors: string[] = []
+  page.on('console', message => {
+    if (message.text().includes('same key')) keyErrors.push(message.text())
+  })
   await mockReplay(page, 4, undefined, true)
   const stage = page.getByTestId('stage-financing')
   await expect(stage).toContainText('30,000.00')
@@ -58,6 +65,9 @@ test('融资舞台随日期切换本金与风控状态，并能查看触发 Trac
   await expect(events).toContainText('申请金额 5,000.00')
   await expect(events).toContainText('部分执行')
   await expect(events).toContainText('玩家主动')
+  await expect(events).toContainText('现金不足')
+  await expect(events.getByText('系统风控', { exact: true })).toHaveCount(2)
+  expect(keyErrors).toEqual([])
   await page.getByRole('button', { name: '上一事件日' }).click()
   await expect(stage).toContainText('50,000.00')
   await expect(stage).toContainText('正常')
