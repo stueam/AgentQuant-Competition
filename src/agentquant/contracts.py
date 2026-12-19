@@ -7,7 +7,7 @@ from uuid import UUID
 
 from pydantic import Field, StringConstraints, model_validator
 
-from .sdk import Contract, Decision, Position
+from .sdk import Contract, Decision, FinancingMode, Position, RiskStatus
 from .strategy_package import ArchiveRuntime
 from .trading_rules import Rules
 
@@ -76,6 +76,9 @@ class Metrics(Contract):
     net_return: Decimal
     max_drawdown: Decimal
     total_fees: Decimal
+    total_interest: Decimal = Decimal(0)
+    final_debt: Decimal = Decimal(0)
+    bankrupt: bool = False
 
 
 class EquityPoint(Contract):
@@ -94,6 +97,7 @@ class Trade(Contract):
     commission: Decimal | None = None
     tax: Decimal | None = None
     transfer_fee: Decimal | None = None
+    source: Literal["STRATEGY", "RISK_CONTROL"] = "STRATEGY"
 
 
 class TradePage(Contract):
@@ -107,6 +111,7 @@ ShortfallReason = Literal[
     "CORPORATE_ACTION", "SUSPENDED", "OUTSIDE_UNIVERSE", "DIRECTION_BLOCKED", "PRICE_LIMIT",
     "OPEN_UNAVAILABLE", "ORDER_LIMIT", "POSITION_LIMIT", "LOT_SIZE", "INSUFFICIENT_CASH",
     "INSUFFICIENT_SHARES", "VOLUME_LIMIT", "SLIPPAGE_OUTSIDE_LIMIT",
+    "LEVERAGE_LIMIT", "RISK_CONTROL_CANCELLED",
 ]
 
 
@@ -116,6 +121,7 @@ class OrderShortfall(Contract):
     side: Literal["BUY", "SELL"]
     shares: int
     reason: ShortfallReason
+    source: Literal["STRATEGY", "RISK_CONTROL"] = "STRATEGY"
 
 
 class AccountDay(Contract):
@@ -124,6 +130,32 @@ class AccountDay(Contract):
     positions: tuple["ValuedPosition", ...]
     receivables: Decimal = Decimal(0)
     market_value: Decimal | None = None
+    financing_enabled: bool = False
+    total_assets: Decimal = Decimal(0)
+    equity: Decimal = Decimal(0)
+    loan_principal: Decimal = Decimal(0)
+    interest_due: Decimal = Decimal(0)
+    total_interest: Decimal = Decimal(0)
+    equity_ratio: Decimal | None = None
+    risk_status: RiskStatus = "NORMAL"
+    financing_mode: FinancingMode = "auto"
+    available_credit: Decimal = Decimal(0)
+
+
+class FinancingEvent(Contract):
+    trading_date: date
+    phase: Literal["OPEN", "CLOSE"] = "OPEN"
+    kind: Literal["BORROW", "REPAY", "INTEREST", "RISK_STATUS", "MODE_CHANGE"]
+    cash_delta: Decimal = Decimal(0)
+    principal_delta: Decimal = Decimal(0)
+    interest_delta: Decimal = Decimal(0)
+    risk_status: RiskStatus = "NORMAL"
+    note: str = ""
+    source: Literal["SYSTEM", "STRATEGY", "RISK_CONTROL"] = "SYSTEM"
+    requested_amount: Decimal | None = None
+    executed_amount: Decimal = Decimal(0)
+    status: Literal["FILLED", "PARTIAL", "REJECTED"] = "FILLED"
+    reason: str | None = None
 
 
 class ValuedPosition(Position):
@@ -155,6 +187,7 @@ class EvaluationResult(Contract):
     accounts: tuple[AccountDay, ...] = ()
     decisions: tuple[DecisionDay, ...] = ()
     adjustments: tuple[AccountAdjustment, ...] = ()
+    financing: tuple[FinancingEvent, ...] = ()
 
 
 class ReplayQuote(Contract):
