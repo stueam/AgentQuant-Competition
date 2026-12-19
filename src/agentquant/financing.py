@@ -63,35 +63,42 @@ class MarginAccount:
         budget = self.cash if amount is None else min(self.cash, amount)
         interest = min(budget, self.interest_due)
         principal = min(budget - interest, self.loan_principal)
-        if interest + principal <= 0:
+        executed = interest + principal
+        if executed <= 0:
             if amount is not None:
                 self.record(current, "REPAY", source=source, requested_amount=amount, status="REJECTED",
                             reason="NO_DEBT" if self.loan_principal + self.interest_due <= 0 else "INSUFFICIENT_CASH")
             return
-        self.cash -= interest + principal
+        self.cash -= executed
         self.interest_due -= interest
         self.loan_principal -= principal
+        partial = amount is not None and executed < amount
+        reason = None
+        if partial:
+            reason = "NO_DEBT" if self.loan_principal + self.interest_due == 0 else "INSUFFICIENT_CASH"
         self.record(current, "REPAY", cash_delta=-interest-principal,
                     principal_delta=-principal, interest_delta=-interest, note="优先还息，再还本金",
-                    source=source, requested_amount=amount, executed_amount=interest+principal,
-                    status="PARTIAL" if amount is not None and interest+principal < amount else "FILLED",
-                    reason=("NO_DEBT" if self.loan_principal+self.interest_due == 0 else "INSUFFICIENT_CASH")
-                    if amount is not None and interest+principal < amount else None)
+                    source=source, requested_amount=amount, executed_amount=executed,
+                    status="PARTIAL" if partial else "FILLED", reason=reason)
 
     def instruction(self, current: date, request: FinancingInstruction | None, marks: dict[str, Decimal], *, forced: bool = False) -> None:
         if request is None:
             return
-        if isinstance(request, Borrow):
-            amount = min(request.amount, self.credit(marks)) if not forced else Decimal(0)
-            self.cash += amount
-            self.loan_principal += amount
-            self.record(current, "BORROW", source="STRATEGY", requested_amount=request.amount,
-                executed_amount=amount, cash_delta=amount, principal_delta=amount,
-                status="FILLED" if amount == request.amount else "PARTIAL" if amount else "REJECTED",
-                reason=None if amount == request.amount else "RISK_CONTROL" if forced else "CREDIT_LIMIT")
-        else:
-            amount = request.amount if isinstance(request, Repay) else self.loan_principal+self.interest_due
+        if not isinstance(request, Borrow):
+            amount = request.amount if isinstance(request, Repay) else self.loan_principal + self.interest_due
             self.repay(current, amount, source="STRATEGY")
+            return
+
+        amount = Decimal(0) if forced else min(request.amount, self.credit(marks))
+        self.cash += amount
+        self.loan_principal += amount
+        status, reason = "FILLED", None
+        if amount != request.amount:
+            status = "PARTIAL" if amount else "REJECTED"
+            reason = "RISK_CONTROL" if forced else "CREDIT_LIMIT"
+        self.record(current, "BORROW", source="STRATEGY", requested_amount=request.amount,
+                    executed_amount=amount, cash_delta=amount, principal_delta=amount,
+                    status=status, reason=reason)
 
     def risk(self, current: date, marks: dict[str, Decimal]) -> None:
         stocks, assets, equity = self.values(marks)
@@ -190,6 +197,10 @@ class MarginAccount:
         bought: dict[str, int], shortfalls: list[OrderShortfall], forced: bool,
     ) -> Trade | None:
         asset = row.asset_id
+        if forced:
+            quantity = -self.quantity(day, asset, -quantity, marks, sell=True)
+        if not quantity:
+            return None
         budget, leverage_limited = self._order_budget(day, row, quantity, marks)
         held = self.holdings.get(asset, 0)
         trade, missed, reason = execute_order(
@@ -253,10 +264,7 @@ class MarginAccount:
             if row is None:
                 shortfalls.append(shortfall(day, asset, requested, "OPEN_UNAVAILABLE"))
                 continue
-            quantity = -self.quantity(day, asset, -requested, marks, sell=True) if forced else requested
-            if not quantity:
-                continue
-            trade = self._match_order(day, row, quantity, marks, bought, shortfalls, forced)
+            trade = self._match_order(day, row, requested, marks, bought, shortfalls, forced)
             if trade is not None:
                 self._book_trade(trade, bought)
                 trades.append(trade)
