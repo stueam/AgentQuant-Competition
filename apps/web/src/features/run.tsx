@@ -12,6 +12,7 @@ import { Feedback, Loading, ScrollTable } from '../ui'
 import type { WorkspaceState } from './workspace'
 import { versionLabel } from './workspace'
 import { rememberRun } from './run-history'
+import { tradeLabel } from './financing'
 import { ResultReplay } from './result-replay'
 
 const EquityChart = lazy(() => import('./equity-chart'))
@@ -154,7 +155,7 @@ function ResultDetails({ scope, runId, testWindow }: Readonly<{ scope: string; r
               <tbody>{trades.data.items.map((trade, index) => (
                 <tr key={trades.data.offset + index}>
                   <td><time dateTime={trade.trading_date}>{trade.trading_date}</time></td>
-                  <td><code>{trade.asset_id}</code></td><td>{trade.source === 'RISK_CONTROL' ? t('系统强平') : trade.side === 'BUY' ? t("买入") : t("卖出")}</td>
+                  <td><code>{trade.asset_id}</code></td><td>{t(tradeLabel(trade))}</td>
                   <td className="numeric">{formatInteger(trade.shares)}</td>
                   <td className="numeric">{formatMoney(trade.price)}</td>
                   <td className="numeric">{formatMoney(trade.fee)}</td>

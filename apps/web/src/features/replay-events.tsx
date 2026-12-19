@@ -1,7 +1,9 @@
 import type { Result } from '../api'
 import { formatDecimal, formatInteger } from '../format'
 import { useLanguage } from '../i18n'
-import { financingLabels, riskLabels } from './financing'
+import {
+  financingLabels, financingRows, instructionLabels, reasonLabels, riskLabels, sourceLabels, statusLabels, tradeLabel,
+} from './financing'
 
 const reasons: Record<string, string> = {
   CORPORATE_ACTION: '公司行动撤单', SUSPENDED: '停牌', OUTSIDE_UNIVERSE: '不在股票池',
@@ -48,13 +50,13 @@ export function ReplayEvents({ date, result, onAsset, previous, next }: Readonly
       </div>
       {(decision?.financing || decision?.financing_mode) && <div><h4>{t('玩家融资指令')}</h4>
         {decision.financing_mode && <p>{t('融资模式')} · {t(decision.financing_mode === 'manual' ? '自主' : '自动')}</p>}
-        {decision.financing && <p>{t(decision.financing.action === 'BORROW' ? '申请借款' : decision.financing.action === 'REPAY_ALL' ? '申请全部还款' : '申请还款')}
+        {decision.financing && <p>{t(instructionLabels[decision.financing.action])}
           {'amount' in decision.financing && <> · {formatDecimal(decision.financing.amount)}</>}</p>}
       </div>}
       <div><h4>{t('未成交委托')}</h4>
         {!shortfalls.length ? <p className="muted">{t('无未成交记录')}</p> : <ul>{shortfalls.map(item => <li key={`${item.asset_id}:${item.side}:${item.reason}`}>
           <button className="text-link" onClick={() => onAsset(item.asset_id)}>{item.asset_id}</button>
-          <span>{t(item.source === 'RISK_CONTROL' ? '系统强平' : item.side === 'BUY' ? '买入' : '卖出')} · {t('{0} 股', formatInteger(item.shares))}</span>
+          <span>{t(tradeLabel(item))} · {t('{0} 股', formatInteger(item.shares))}</span>
           <span>{t(reasons[item.reason] ?? item.reason)}</span>
         </li>)}</ul>}
       </div>
@@ -65,12 +67,12 @@ export function ReplayEvents({ date, result, onAsset, previous, next }: Readonly
           <span>{t('现金 {0} · 应收 {1} · 股数 {2}', formatDecimal(item.cash_delta), formatDecimal(item.receivable_delta), formatInteger(item.shares_delta))}</span>
         </li>)}</ul>}
       </div>
-      {!!financing.length && <div><h4>{t('融资与风控记录')}</h4><ul>{financing.map((event, index) => <li key={index}>
+      {!!financing.length && <div><h4>{t('融资与风控记录')}</h4><ul>{financingRows(financing).map(({ event, key }) => <li key={key}>
         <span>{t(event.phase === 'CLOSE' ? '收盘' : '开盘')} · {t(financingLabels[event.kind])} · {t(riskLabels[event.risk_status ?? 'NORMAL'])}</span>
         <span>{t('本金变化')} {formatDecimal(event.principal_delta ?? 0)} · {t('应付利息变化')} {formatDecimal(event.interest_delta ?? 0)}</span>
-        {event.requested_amount != null && <span>{t('申请金额')} {formatDecimal(event.requested_amount)} · {t('执行金额')} {formatDecimal(event.executed_amount ?? 0)} · {t(event.status === 'REJECTED' ? '已拒绝' : event.status === 'PARTIAL' ? '部分执行' : '已执行')}</span>}
-        {event.source && <span>{t(event.source === 'STRATEGY' ? '玩家主动' : event.source === 'RISK_CONTROL' ? '系统风控' : '系统自动')}</span>}
-        {event.reason && <span>{t(({ CREDIT_LIMIT: '可借额度不足', INSUFFICIENT_CASH: '现金不足', NO_DEBT: '没有剩余债务', RISK_CONTROL: '风控禁止借款' } as Record<string, string>)[event.reason] ?? event.reason)}</span>}
+        {event.requested_amount != null && <span>{t('申请金额')} {formatDecimal(event.requested_amount)} · {t('执行金额')} {formatDecimal(event.executed_amount ?? 0)} · {t(statusLabels[event.status] ?? statusLabels.FILLED)}</span>}
+        {event.source && <span>{t(sourceLabels[event.source] ?? sourceLabels.SYSTEM)}</span>}
+        {event.reason && <span>{t(reasonLabels[event.reason] ?? event.reason)}</span>}
         {event.note && <span>{event.note}</span>}
       </li>)}</ul></div>}
     </div>
