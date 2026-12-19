@@ -12,16 +12,18 @@ from .contracts import EvaluationResult, RunSpec
 from .datasets import evaluation_bytes
 from .demo_catalog import DATASET_ID, RULES_VERSION
 from .evaluator import Dataset, MarketDataError, Rules, evaluate
-from .sdk import Decision, Keep, Snapshot, StrategyContext, Target, Weight
+from .sdk import Decision, Keep, Snapshot, Strategy, StrategyContext, Target, Weight
 
 RULES = Rules(version=RULES_VERSION, initial_cash="100000.00", fee_bps=2, lot_size=100)
 
 
-class CashStrategy:
+class CashStrategy(Strategy):
     def initialize(self, context: StrategyContext) -> None:
+        # The cash baseline has no positions or state to initialize.
         pass
 
     def on_day(self, snapshot: Snapshot) -> Decision:
+        """Keep cash regardless of the market snapshot required by the Strategy protocol."""
         return Keep()
 
 

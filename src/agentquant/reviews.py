@@ -21,6 +21,7 @@ from .jobs import JobStore
 from .scoring import DEMO_SCORING, ScoringRules, points
 from .sdk import Contract
 
+ATTACHMENT_NOT_FOUND = "该附件不存在"
 RUBRIC_VERSION = DEMO_SCORING.rubric_version
 SCORING_VERSION = DEMO_SCORING.version
 MAX_ATTACHMENT_BYTES = 8 * 1024**2
@@ -261,7 +262,7 @@ def authorized_attachment(db: Connection, attachment_id: UUID, current: Session)
         (str(attachment_id),),
     ).fetchone()
     if attachment is None:
-        raise ApiError(404, "REPORT_ATTACHMENT_NOT_FOUND", "该附件不存在")
+        raise ApiError(404, "REPORT_ATTACHMENT_NOT_FOUND", ATTACHMENT_NOT_FOUND)
     allowed = identity.role == "organizer" or str(identity.team_id) == attachment["team_id"]
     if not allowed and identity.role == "reviewer":
         allowed = db.execute(
@@ -270,7 +271,7 @@ def authorized_attachment(db: Connection, attachment_id: UUID, current: Session)
             (str(attachment_id), str(identity.id)),
         ).fetchone() is not None
     if not allowed:
-        raise ApiError(404, "REPORT_ATTACHMENT_NOT_FOUND", "该附件不存在")
+        raise ApiError(404, "REPORT_ATTACHMENT_NOT_FOUND", ATTACHMENT_NOT_FOUND)
     return attachment
 
 
@@ -305,7 +306,7 @@ def submit_report(data: ReportInput, current: Authenticated, request: Request, j
                 "SELECT 1 FROM report_attachments WHERE id = ? AND team_id = ?",
                 (str(attachment), team_id),
             ).fetchone():
-                raise ApiError(404, "REPORT_ATTACHMENT_NOT_FOUND", "该附件不存在")
+                raise ApiError(404, "REPORT_ATTACHMENT_NOT_FOUND", ATTACHMENT_NOT_FOUND)
         version = db.execute(
             "SELECT COALESCE(MAX(version), 0) + 1 FROM reports WHERE team_id = ?", (team_id,),
         ).fetchone()[0]
@@ -430,6 +431,22 @@ def confirmed_exclusion(db: Connection, run_id: str, status: ExclusionStatus) ->
     ).fetchone() is not None
 
 
+def _current_run_for_exclusion(db: Connection, run_id: UUID) -> tuple[str, Row]:
+    official = db.execute(
+        "SELECT batch_id, team_id FROM official_runs WHERE run_id = ?", (str(run_id),),
+    ).fetchone()
+    if official is None:
+        raise ApiError(404, "RUN_NOT_FOUND", "该正式任务不存在")
+    active = latest_batch(db)
+    if active is None or active["id"] != official["batch_id"]:
+        raise ApiError(409, "OFFICIAL_BATCH_STALE", "该正式任务所属批次已被更正")
+    team_id = official["team_id"]
+    run = latest_official_run(db, official["batch_id"], team_id)
+    if run is None or run["id"] != str(run_id):
+        raise ApiError(409, "OFFICIAL_RUN_SUPERSEDED", "请使用本队最新正式任务登记不排名状态")
+    return team_id, run
+
+
 @router.put("/admin/runs/{run_id}/leaderboard-exclusion", operation_id="recordLeaderboardExclusion")
 def record_exclusion(
     run_id: UUID, data: ExclusionInput, current: Authenticated, request: Request, jobs: Store,
@@ -437,18 +454,7 @@ def record_exclusion(
     organizer = require_role(current, "organizer")
     with jobs.transaction() as db:
         require_unpublished(db)
-        official = db.execute(
-            "SELECT batch_id, team_id FROM official_runs WHERE run_id = ?", (str(run_id),),
-        ).fetchone()
-        if official is None:
-            raise ApiError(404, "RUN_NOT_FOUND", "该正式任务不存在")
-        active = latest_batch(db)
-        if active is None or active["id"] != official["batch_id"]:
-            raise ApiError(409, "OFFICIAL_BATCH_STALE", "该正式任务所属批次已被更正")
-        team_id = official["team_id"]
-        run = latest_official_run(db, official["batch_id"], team_id)
-        if run is None or run["id"] != str(run_id):
-            raise ApiError(409, "OFFICIAL_RUN_SUPERSEDED", "请使用本队最新正式任务登记不排名状态")
+        team_id, run = _current_run_for_exclusion(db, run_id)
         if run["status"] == "FAILED":
             eligible_status = "OFFICIAL_RUN_FAILED"
         elif run["status"] == "SUCCEEDED" and latest_report(db, team_id) is None:
@@ -505,6 +511,17 @@ def score_entry(
     ), sources, metrics.max_drawdown
 
 
+def _ranking_report(db: Connection, run: Row, team_id: str) -> Row | None:
+    if run["status"] == "FAILED":
+        if not confirmed_exclusion(db, run["id"], "OFFICIAL_RUN_FAILED"):
+            raise ApiError(409, "OFFICIAL_RUNS_INCOMPLETE", "失败的正式评测需重跑或由组织者登记无有效成绩")
+        return None
+    report = latest_report(db, team_id)
+    if report is None and not confirmed_exclusion(db, run["id"], "REPORT_MISSING"):
+        raise ApiError(409, "REPORTS_INCOMPLETE", "缺交报告需由组织者登记")
+    return report
+
+
 def snapshot(db: Connection) -> tuple[LeaderboardSnapshot, str, list[str]]:
     settings, _ = read_settings(db)
     batch = latest_batch(db)
@@ -519,22 +536,15 @@ def snapshot(db: Connection) -> tuple[LeaderboardSnapshot, str, list[str]]:
         run = latest_official_run(db, batch["id"], team["id"])
         if run is None or run["status"] in {"QUEUED", "RUNNING"}:
             raise ApiError(409, "OFFICIAL_RUNS_INCOMPLETE", "全部冻结队伍需要完成正式评测")
-        if run["status"] == "FAILED":
-            if not confirmed_exclusion(db, run["id"], "OFFICIAL_RUN_FAILED"):
-                raise ApiError(409, "OFFICIAL_RUNS_INCOMPLETE", "失败的正式评测需重跑或由组织者登记无有效成绩")
-            status = "OFFICIAL_RUN_FAILED"
-        else:
-            report = latest_report(db, team["id"])
-            if report is not None:
-                entry, entry_sources, drawdown = score_entry(db, team, run, report, settings.quant_weight_bps, rules)
-                fields = {"net_return": -entry.net_return, "report_score": -entry.report_score, "max_drawdown": drawdown}
-                rank_key = (-entry.total_score, *(fields[field] for field in rules.tie_breakers))
-                entries.append((rank_key, entry))
-                sources.extend(entry_sources)
-                continue
-            if not confirmed_exclusion(db, run["id"], "REPORT_MISSING"):
-                raise ApiError(409, "REPORTS_INCOMPLETE", "缺交报告需由组织者登记")
-            status = "REPORT_MISSING"
+        report = _ranking_report(db, run, team["id"])
+        if report is not None:
+            entry, entry_sources, drawdown = score_entry(db, team, run, report, settings.quant_weight_bps, rules)
+            fields = {"net_return": -entry.net_return, "report_score": -entry.report_score, "max_drawdown": drawdown}
+            rank_key = (-entry.total_score, *(fields[field] for field in rules.tie_breakers))
+            entries.append((rank_key, entry))
+            sources.extend(entry_sources)
+            continue
+        status = "OFFICIAL_RUN_FAILED" if run["status"] == "FAILED" else "REPORT_MISSING"
         unranked.append(UnrankedTeam(team_id=team["id"], team_name=team["name"], status=status))
         sources.append(run["id"])
     entries.sort(key=lambda item: (item[0], item[1].team_id))

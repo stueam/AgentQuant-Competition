@@ -51,7 +51,7 @@ class FactorPackage(Contract):
             raise ValueError("public trading dates must be unique and in order")
         if not {row.trading_date for row in self.rows} <= set(self.trading_dates):
             raise ValueError("public factor date is outside the trading calendar")
-        if any(not row.values.keys() <= self.columns.keys() for row in self.rows):
+        if any(row.values.keys() - self.columns.keys() for row in self.rows):
             raise ValueError("unknown public factor column")
         return self
 
@@ -201,6 +201,26 @@ def verify_validation_factors(package: FactorPackage, dataset: Dataset) -> None:
         raise ValueError("validation factor package contains rows absent from the evaluation snapshot")
 
 
+def _validated_package(manifest: DatasetManifest, public: bytes) -> FactorPackage:
+    package = FactorPackage.model_validate_json(public)
+    if package.id != manifest.id or package.columns != manifest.column_dictionary:
+        raise ValueError("public data does not match the manifest")
+    if package.trading_dates != manifest.trading_dates:
+        raise ValueError("public trading-date coverage differs from the manifest")
+    return package
+
+
+def _validated_snapshot(manifest: DatasetManifest, evaluation: bytes) -> Dataset:
+    dataset = Dataset.model_validate_json(evaluation)
+    if dataset.id != manifest.id or dataset.schema_version != manifest.schema_version:
+        raise ValueError("private snapshot does not match the manifest")
+    if tuple(day.trading_date for day in dataset.days) != manifest.trading_dates:
+        raise ValueError("private trading-date coverage differs from the manifest")
+    if dataset.factor_columns != frozenset(manifest.column_dictionary):
+        raise ValueError("private factor allowlist differs from the manifest")
+    return dataset
+
+
 def register_dataset(
     manifest: DatasetManifest, *, public: bytes | None, evaluation: bytes | None, quality_report: bytes,
 ) -> None:
@@ -216,21 +236,10 @@ def register_dataset(
     report = QualityReport.model_validate_json(quality_report)
     if report.dataset_id != manifest.id:
         raise ValueError("quality report dataset ID differs from the manifest")
-    if public is not None:
-        package = FactorPackage.model_validate_json(public)
-        if package.id != manifest.id or package.columns != manifest.column_dictionary:
-            raise ValueError("public data does not match the manifest")
-        if package.trading_dates != manifest.trading_dates:
-            raise ValueError("public trading-date coverage differs from the manifest")
+    package = _validated_package(manifest, public) if public is not None else None
     if evaluation is not None:
-        dataset = Dataset.model_validate_json(evaluation)
-        if dataset.id != manifest.id or dataset.schema_version != manifest.schema_version:
-            raise ValueError("private snapshot does not match the manifest")
-        if tuple(day.trading_date for day in dataset.days) != manifest.trading_dates:
-            raise ValueError("private trading-date coverage differs from the manifest")
-        if dataset.factor_columns != frozenset(manifest.column_dictionary):
-            raise ValueError("private factor allowlist differs from the manifest")
-        if public is not None and manifest.partition == "validation":
+        dataset = _validated_snapshot(manifest, evaluation)
+        if package is not None and manifest.partition == "validation":
             verify_validation_factors(package, dataset)
     root = registry_root()
     for checksum, content in objects:
