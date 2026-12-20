@@ -62,6 +62,7 @@ function parseOfficialSettings(text: string): CompetitionSettings | undefined {
       || settings.trading_rules.version === 'demo-v1' || settings.scoring_rules.version === 'demo-score-v1'
       || typeof settings.official_first_date !== 'string' || typeof settings.official_last_date !== 'string'
       || !Array.isArray(settings.official_trading_dates) || settings.official_trading_dates.length < 2
+      || (settings.official_input_trading_dates != null && (!Array.isArray(settings.official_input_trading_dates) || settings.official_input_trading_dates.length < 3))
       || !Number.isInteger(settings.daily_validation_limit) || !Number.isInteger(settings.quant_weight_bps)
       || ![settings.validation_deadline, settings.official_ready_at, settings.official_last_decision_at, settings.report_deadline]
         .every(value => typeof value === 'string' && Number.isFinite(Date.parse(value)))) return undefined
@@ -121,8 +122,10 @@ export function Configuration({ csrf, refresh }: Readonly<{ csrf: string; refres
     </select></label>
     {mode === 'official' && <>
       <label>{t("正式配置 JSON")}<textarea required rows={8} value={configuration} onChange={e => setConfiguration(e.target.value)} spellCheck={false} /></label>
+      <p className="muted">{t('一年输入、末月计分：official_input_trading_dates 填写完整12个月交易日历，official_trading_dates 填写最后1个月计分交易日历。')}</p>
       {configuration.trim() && !official && <output>{t("请检查正式配置")}</output>}
-      {official && <p>{t("正式数据")} · <code>{official.official_dataset_id}</code> · {official.trading_rules?.version} · {official.scoring_rules?.version}</p>}
+      {official && <p>{t("正式数据")} · <code>{official.official_dataset_id}</code> · {official.trading_rules?.version} · {official.scoring_rules?.version}
+        {official.official_input_trading_dates && <> · {t('输入交易日')} {official.official_input_trading_dates.length} · {t('计分交易日')} {official.official_trading_dates?.length}</>}</p>}
     </>}
     {mode === 'rehearsal' && <><div className="fields-grid">
       <label>{t("验证截止（北京时间）")}<input type="datetime-local" name="deadline" required /></label>

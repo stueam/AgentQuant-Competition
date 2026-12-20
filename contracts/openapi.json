@@ -7346,6 +7346,22 @@
             ],
             "title": "Official Trading Dates"
           },
+          "official_input_trading_dates": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string",
+                  "format": "date"
+                },
+                "type": "array",
+                "minItems": 3
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Official Input Trading Dates"
+          },
           "official_last_decision_at": {
             "anyOf": [
               {
@@ -7490,6 +7506,22 @@
               }
             ],
             "title": "Official Trading Dates"
+          },
+          "official_input_trading_dates": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string",
+                  "format": "date"
+                },
+                "type": "array",
+                "minItems": 3
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Official Input Trading Dates"
           },
           "official_last_decision_at": {
             "anyOf": [
@@ -8062,6 +8094,16 @@
             "type": "array",
             "title": "Financing",
             "default": []
+          },
+          "input_window": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/EvaluationWindow"
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
         "additionalProperties": false,
@@ -8072,6 +8114,48 @@
           "trades"
         ],
         "title": "EvaluationResult"
+      },
+      "EvaluationWindow": {
+        "properties": {
+          "input_start_date": {
+            "type": "string",
+            "format": "date",
+            "title": "Input Start Date"
+          },
+          "scoring_start_date": {
+            "type": "string",
+            "format": "date",
+            "title": "Scoring Start Date"
+          },
+          "end_date": {
+            "type": "string",
+            "format": "date",
+            "title": "End Date"
+          },
+          "warmup_days": {
+            "type": "integer",
+            "title": "Warmup Days"
+          },
+          "opening_decision": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/DecisionDay"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "input_start_date",
+          "scoring_start_date",
+          "end_date",
+          "warmup_days"
+        ],
+        "title": "EvaluationWindow"
       },
       "ExclusionDecision": {
         "properties": {
@@ -8338,6 +8422,18 @@
             "type": "integer",
             "title": "Seed",
             "default": 0
+          },
+          "scoring_start_date": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Scoring Start Date"
           }
         },
         "additionalProperties": false,
@@ -9938,6 +10034,18 @@
             ],
             "title": "Test Window",
             "default": "full"
+          },
+          "scoring_start_date": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Scoring Start Date"
           }
         },
         "additionalProperties": false,

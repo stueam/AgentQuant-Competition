@@ -43,6 +43,8 @@ class Snapshot(Contract):
     risk_status: RiskStatus = "NORMAL"
     financing_mode: FinancingMode = "auto"
     available_credit: Decimal = Decimal(0)
+    phase: Literal["warmup", "test"] = "test"
+    orders_enabled: bool = True
 
 
 class StrategyContext(Contract):

@@ -103,7 +103,9 @@ class IsolatedStrategy:
             raise StrategyProcessError("strategy initialization did not complete")
 
     def on_day(self, snapshot: Snapshot) -> Decision:
-        raw = self.exchange(snapshot.model_dump_json().encode())
+        # Older frozen SDK images can still consume ordinary evaluation snapshots.
+        excluded = {name for name in ("phase", "orders_enabled") if name not in snapshot.model_fields_set}
+        raw = self.exchange(snapshot.model_dump_json(exclude=excluded).encode())
         try:
             return decision_adapter.validate_json(raw)
         except ValueError as error:

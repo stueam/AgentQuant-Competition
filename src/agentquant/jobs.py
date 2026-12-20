@@ -390,6 +390,7 @@ def enqueue(db: sqlite3.Connection, spec: RunSpec, team_id: str, key: str, now: 
     return Run(
         id=spec.run_id, submission_id=spec.submission_id, dataset_id=spec.dataset_id,
         rules_version=spec.rules_version, status="QUEUED", created_at=now, kind=spec.kind, test_window=spec.test_window or "full",
+        scoring_start_date=spec.scoring_start_date,
     )
 
 
@@ -399,6 +400,7 @@ def read_run(row: sqlite3.Row) -> Run:
         id=spec.run_id, submission_id=spec.submission_id, dataset_id=spec.dataset_id,
         rules_version=spec.rules_version, status=row["status"], created_at=row["created_at"], kind=spec.kind,
         error=RunError.model_validate_json(row["error"]) if row["error"] else None, test_window=spec.test_window or "full",
+        scoring_start_date=spec.scoring_start_date,
     )
 
 

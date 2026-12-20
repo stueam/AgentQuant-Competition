@@ -1373,6 +1373,8 @@ export interface components {
             official_last_date?: string | null;
             /** Official Trading Dates */
             official_trading_dates?: string[] | null;
+            /** Official Input Trading Dates */
+            official_input_trading_dates?: string[] | null;
             /** Official Last Decision At */
             official_last_decision_at?: string | null;
             /** Report Deadline */
@@ -1414,6 +1416,8 @@ export interface components {
             official_last_date?: string | null;
             /** Official Trading Dates */
             official_trading_dates?: string[] | null;
+            /** Official Input Trading Dates */
+            official_input_trading_dates?: string[] | null;
             /** Official Last Decision At */
             official_last_decision_at?: string | null;
             /** Report Deadline */
@@ -1648,6 +1652,28 @@ export interface components {
              * @default []
              */
             financing: components["schemas"]["FinancingEvent"][];
+            input_window?: components["schemas"]["EvaluationWindow"] | null;
+        };
+        /** EvaluationWindow */
+        EvaluationWindow: {
+            /**
+             * Input Start Date
+             * Format: date
+             */
+            input_start_date: string;
+            /**
+             * Scoring Start Date
+             * Format: date
+             */
+            scoring_start_date: string;
+            /**
+             * End Date
+             * Format: date
+             */
+            end_date: string;
+            /** Warmup Days */
+            warmup_days: number;
+            opening_decision?: components["schemas"]["DecisionDay"] | null;
         };
         /** ExclusionDecision */
         ExclusionDecision: {
@@ -1792,6 +1818,8 @@ export interface components {
              * @default 0
              */
             seed: number;
+            /** Scoring Start Date */
+            scoring_start_date?: string | null;
         };
         /** FreezeSummary */
         FreezeSummary: {
@@ -2476,6 +2504,8 @@ export interface components {
              * @enum {string}
              */
             test_window: "quick" | "full";
+            /** Scoring Start Date */
+            scoring_start_date?: string | null;
         };
         /** RunAttempt */
         RunAttempt: {

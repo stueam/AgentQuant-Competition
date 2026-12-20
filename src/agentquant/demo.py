@@ -32,7 +32,7 @@ class BuyAndHoldStrategy(CashStrategy):
         self.placed_order = False
 
     def on_day(self, snapshot: Snapshot) -> Decision:
-        if self.placed_order or not snapshot.eligible_assets:
+        if not snapshot.orders_enabled or self.placed_order or not snapshot.eligible_assets:
             return Keep()
         self.placed_order = True
         return Target(weights=(Weight(asset_id=snapshot.eligible_assets[0], weight_bps=5000),))
@@ -75,6 +75,13 @@ def rules_for(spec: RunSpec) -> Rules:
     return RULES
 
 
+def months_before(end: date, months: int) -> date:
+    month_index = end.year * 12 + end.month - 1 - months
+    year, zero_month = divmod(month_index, 12)
+    month = zero_month + 1
+    return date(year, month, min(end.day, monthrange(year, month)[1]))
+
+
 def dataset_for(spec: RunSpec) -> Dataset:
     """Apply a persisted validation window to the immutable source snapshot.
 
@@ -86,10 +93,7 @@ def dataset_for(spec: RunSpec) -> Dataset:
         return dataset
     end = dataset.days[-1].trading_date
     months = 2 if spec.test_window == "quick" else 12
-    month_index = end.year * 12 + end.month - 1 - months
-    year, zero_month = divmod(month_index, 12)
-    month = zero_month + 1
-    boundary = date(year, month, min(end.day, monthrange(year, month)[1]))
+    boundary = months_before(end, months)
     start = boundary + timedelta(days=1)
     days = tuple(day for day in dataset.days if day.trading_date >= start)
     if len(days) < 2:
@@ -101,7 +105,7 @@ def dataset_for(spec: RunSpec) -> Dataset:
 def run(spec: RunSpec, *, on_progress: Callable[[date], None] | None = None) -> EvaluationResult:
     return evaluate(
         dataset_for(spec), BASELINES[spec.baseline_id](), rules_for(spec), spec.seed,
-        on_progress=on_progress,
+        on_progress=on_progress, scoring_start_date=spec.scoring_start_date,
     )
 
 

@@ -171,7 +171,7 @@ def test_downloadable_example_uses_the_actual_protocol():
     result = evaluate(dataset(row(), row(), row(), row()), Sample(), rules())
     assert any(event.source == 'STRATEGY' and event.kind == 'BORROW' for event in result.financing)
     with ZipFile(root/'entrants/agentquant-manual-financing-v1.zip') as archive:
-        assert archive.read('strategy.py') == path.read_bytes()
+        assert archive.read('strategy.py').decode().replace('\r\n', '\n') == path.read_text(encoding='utf-8')
 
 
 @pytest.mark.parametrize('repayment,weight,debt', [(RepayAll(), 5000, 0), (Repay(amount='10000'), 5500, 10000)])

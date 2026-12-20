@@ -12,7 +12,7 @@ from pydantic import AwareDatetime, Field, ValidationError, model_validator
 from .accounts import Authenticated, Session, require_captain, require_role, require_team
 from .contracts import ArchiveSource, CatalogEntry, EvaluationResult, Run, RunSpec, Submission
 from .datasets import DatasetId, DatasetManifest, QualityReport, demo_factor_package, load_manifest, published_manifests, read_object
-from .demo import load_dataset
+from .demo import load_dataset, months_before
 from .evaluator import MarketDataError
 from .demo_catalog import CATALOG, DATASET_ID, OFFICIAL_DATASET_ID, RULES_VERSION, dataset_bytes
 from .http import ApiError, Store
@@ -85,6 +85,7 @@ class CompetitionSettings(Contract):
     official_first_date: date | None = None
     official_last_date: date | None = None
     official_trading_dates: Annotated[tuple[date, ...], Field(min_length=2)] | None = None
+    official_input_trading_dates: Annotated[tuple[date, ...], Field(min_length=3)] | None = None
     official_last_decision_at: AwareDatetime | None = None
     report_deadline: AwareDatetime | None = None
     report_supplement_deadline: AwareDatetime | None = None
@@ -103,6 +104,8 @@ class CompetitionSettings(Contract):
         if self.official_dataset_id != OFFICIAL_DATASET_ID:
             self._check_official_rules()
             self._check_official_window()
+        elif self.official_input_trading_dates is not None:
+            raise ValueError("the short official rehearsal fixture cannot supply a year of history")
         return self
 
     def _check_official_rules(self) -> None:
@@ -124,8 +127,22 @@ class CompetitionSettings(Contract):
             dates = self.official_trading_dates
             if dates != tuple(sorted(set(dates))) or (dates[0], dates[-1]) != (self.official_first_date, self.official_last_date):
                 raise ValueError("official trading dates must be unique, ordered, and match the approved boundaries")
+        if self.official_input_trading_dates is not None:
+            self._check_input_window()
         if self.official_last_decision_at is not None:
             self._check_decision_cutoff(self.official_last_date, self.official_last_decision_at)
+
+    def _check_input_window(self) -> None:
+        dates = self.official_input_trading_dates
+        end = self.official_last_date
+        if dates != tuple(sorted(set(dates))) or dates[-1] != end:
+            raise ValueError("official input dates must be ordered and end at the approved test cutoff")
+        input_boundary = months_before(end, 12)
+        if not input_boundary < dates[0] <= months_before(end, 11):
+            raise ValueError("official input calendar must cover the trailing twelve months")
+        scoring_dates = tuple(day for day in dates if day > months_before(end, 1))
+        if len(scoring_dates) < 2 or scoring_dates != self.official_trading_dates:
+            raise ValueError("official trading dates must be exactly the last month of the approved input calendar")
 
     def _check_decision_cutoff(self, last_date: date, cutoff: datetime) -> None:
         market_close = datetime.combine(last_date, MARKET_CLOSE, TIMEZONE)
@@ -184,6 +201,7 @@ class FreezeReceipt(Selection):
     scoring_version: str = DEMO_SCORING.version
     max_worker_attempts: int = 2
     seed: int = 0
+    scoring_start_date: date | None = None
 
 
 class FreezeSummary(Contract):
@@ -535,6 +553,7 @@ def freeze(competition_id: str, current: Authenticated, request: Request, jobs: 
                 trading_rules=settings.trading_rules, quant_weight_bps=settings.quant_weight_bps,
                 scoring_version=settings.scoring_rules.version if settings.scoring_rules else DEMO_SCORING.version,
                 max_worker_attempts=settings.max_worker_attempts,
+                scoring_start_date=settings.official_first_date if settings.official_input_trading_dates else None,
             )
             db.execute("INSERT INTO freeze_records VALUES (?, ?)", (row["team_id"], receipt.model_dump_json()))
         db.execute("INSERT INTO freeze_missing SELECT id FROM teams WHERE id NOT IN (SELECT team_id FROM freeze_records)")
@@ -569,12 +588,13 @@ def batch_response(db: Connection, batch) -> OfficialBatch:
 
 def verified_official_hash(dataset_id: str, settings: CompetitionSettings, now: datetime) -> str:
     try:
+        input_dates = settings.official_input_trading_dates or settings.official_trading_dates
         if dataset_id == OFFICIAL_DATASET_ID:
             checksum = sha256(dataset_bytes(dataset_id)).hexdigest()
         else:
             manifest = load_manifest(dataset_id)
             if (manifest is None or manifest.partition != "official" or not manifest.evaluation_sha256
-                    or manifest.trading_dates != settings.official_trading_dates
+                    or manifest.trading_dates != input_dates
                     or settings.official_last_decision_at is None
                     or now < max(settings.official_ready_at, settings.official_last_decision_at)):
                 raise MarketDataError("official manifest does not match the approved schedule")
@@ -586,7 +606,7 @@ def verified_official_hash(dataset_id: str, settings: CompetitionSettings, now: 
             checksum = manifest.evaluation_sha256
         dataset = load_dataset(dataset_id, checksum)
         if dataset_id != OFFICIAL_DATASET_ID and (
-            tuple(day.trading_date for day in dataset.days) != settings.official_trading_dates
+            tuple(day.trading_date for day in dataset.days) != input_dates
             or dataset.days[-1].decision_at != settings.official_last_decision_at
         ):
             raise MarketDataError("official snapshot does not match the approved calendar and final cutoff")
@@ -617,6 +637,7 @@ def start_official_batch(
             dataset_id=dataset_id, dataset_sha256=dataset_hash, rules_version=receipt.rules_version,
             trading_rules=receipt.trading_rules, max_attempts=receipt.max_worker_attempts,
             seed=receipt.seed, kind="official",
+            scoring_start_date=receipt.scoring_start_date,
         )
         run = enqueue(db, spec, str(receipt.team_id), str(uuid4()), now)
         db.execute("INSERT INTO official_runs VALUES (?, ?, ?, 1)", (str(run.id), batch_id, str(receipt.team_id)))

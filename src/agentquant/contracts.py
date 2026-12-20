@@ -58,6 +58,7 @@ class RunSpec(Contract):
     archive: ArchiveRuntime | None = None
     trading_rules: Rules | None = None
     max_attempts: Annotated[int, Field(ge=1, le=10)] = 2
+    scoring_start_date: date | None = None
 
     @model_validator(mode="after")
     def check_source(self) -> "RunSpec":
@@ -67,6 +68,8 @@ class RunSpec(Contract):
             raise ValueError("rules snapshot does not match its version")
         if self.kind == "smoke" and self.archive is None:
             raise ValueError("smoke tests require an archive")
+        if self.scoring_start_date is not None and self.kind != "official":
+            raise ValueError("history window is only available for official tasks")
         return self
 
 
@@ -179,6 +182,14 @@ class DecisionDay(Contract):
     decision: Decision
 
 
+class EvaluationWindow(Contract):
+    input_start_date: date
+    scoring_start_date: date
+    end_date: date
+    warmup_days: int
+    opening_decision: DecisionDay | None = None
+
+
 class EvaluationResult(Contract):
     metrics: Metrics
     equity: tuple[EquityPoint, ...]
@@ -188,6 +199,7 @@ class EvaluationResult(Contract):
     decisions: tuple[DecisionDay, ...] = ()
     adjustments: tuple[AccountAdjustment, ...] = ()
     financing: tuple[FinancingEvent, ...] = ()
+    input_window: EvaluationWindow | None = None
 
 
 class ReplayQuote(Contract):
@@ -242,6 +254,7 @@ class Run(Contract):
     error: RunError | None = None
     kind: RunKind = "validation"
     test_window: Literal["quick", "full"] = "full"
+    scoring_start_date: date | None = None
 
 
 class CatalogEntry(Contract):

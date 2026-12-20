@@ -112,6 +112,10 @@ uv run --locked python -m agentquant.datasets --manifest manifest.json --public 
 
 管理台选择「正式比赛」后，粘贴赛方批准的配置 JSON，核对界面显示的数据集与规则版本再确认保存。[正式配置示例](../examples/official-competition-settings.json)中的数据集、日期和参数仅用于说明格式。正式配置须锁定 `official_trading_dates`、首尾交易日、`official_last_decision_at`、报告截止、交易与评分规则。末日决策时点须在北京时间收盘后或收盘时，`official_ready_at` 须在该时点或之后。初始正式批次和更正批次都与完整交易日历核对，确认快照末日决策时点、来源批次到达时间及已登记的质量报告，再锁定数据摘要。
 
+12个月输入模式在正式配置中增加 `official_input_trading_dates`，填写由赛方批准的完整一年交易日历。`official_trading_dates` 仍填写计分末月交易日历，`official_first_date` 和 `official_last_date` 对应末月首尾交易日。以正式末日为锚点，按自然月回推12个月确定输入边界，回推1个月确定计分边界，交易日严格晚于各自边界。完整日历与官方数据 manifest 和实际私有快照逐日一致，计分日历须是完整日历的末月后缀。旧配置和短期演练可以省略该字段。
+
+正式批次将计分首日写入冻结回执和 `RunSpec.scoring_start_date`。Worker 对同一个策略进程逐日调用 `on_day`，历史期间仅更新策略状态，末个历史日可提交首个计分日开盘委托。结果中的 `input_window` 和 Trace 的 `INPUT_WINDOW` 记录实际输入、计分范围及边界决策。新版沙箱镜像需要包括更新后的 SDK，供策略读取 `snapshot.phase`、`snapshot.orders_enabled`。
+
 ## 正式批次更正和发布证据
 
 升级前已经保存、缺少日历或决策时刻的正式配置，可由赛方在「赛事配置」补录，或调用 `PUT /api/v1/admin/competitions/track-2/official-calendar`。请求包含 `official_trading_dates`、`official_last_decision_at`，必要时提供延后的 `official_ready_at`。补录须在首次正式批次前完成，适用于已经封榜的旧赛事，冻结的代码、交易和评分规则保持锁定。补录校验通过后原子写入审计记录，重复相同请求可安全返回原结果。已完整配置的日历无法通过该入口变更。
