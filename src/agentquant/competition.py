@@ -521,6 +521,27 @@ def freeze_summary(db: Connection, frozen_at: datetime | str) -> FreezeSummary:
     return FreezeSummary(frozen_at=frozen_at, entries=entries, missing_selection=tuple(row["team_id"] for row in missing))
 
 
+def _build_freeze_receipt(row: Row, settings: CompetitionSettings, now: datetime) -> FreezeReceipt:
+    submission = Submission.model_validate_json(row["record"])
+    baseline = None
+    archive = None
+    if isinstance(submission.source, ArchiveSource):
+        if not row["archive_runtime"]:
+            raise ApiError(409, "STRATEGY_EXECUTION_UNAVAILABLE", "最终提交缺少已锁定的沙箱运行环境")
+        archive = ArchiveRuntime.model_validate_json(row["archive_runtime"])
+    else:
+        baseline = submission.source.baseline_id
+    return FreezeReceipt(
+        team_id=row["team_id"], submission_id=submission.id, revision=row["revision"],
+        frozen_at=now, baseline_id=baseline, archive=archive,
+        rules_version=settings.trading_rules.version if settings.trading_rules else RULES_VERSION,
+        trading_rules=settings.trading_rules, quant_weight_bps=settings.quant_weight_bps,
+        scoring_version=settings.scoring_rules.version if settings.scoring_rules else DEMO_SCORING.version,
+        max_worker_attempts=settings.max_worker_attempts,
+        scoring_start_date=settings.official_first_date if settings.official_input_trading_dates else None,
+    )
+
+
 @router.post("/admin/competitions/{competition_id}/freeze", operation_id="freezeCompetition")
 def freeze(competition_id: str, current: Authenticated, request: Request, jobs: Store) -> FreezeSummary:
     ensure_competition(competition_id)
@@ -537,24 +558,7 @@ def freeze(competition_id: str, current: Authenticated, request: Request, jobs: 
                ORDER BY f.team_id""",
         ).fetchall()
         for row in rows:
-            submission = Submission.model_validate_json(row["record"])
-            baseline = None
-            archive = None
-            if isinstance(submission.source, ArchiveSource):
-                if not row["archive_runtime"]:
-                    raise ApiError(409, "STRATEGY_EXECUTION_UNAVAILABLE", "最终提交缺少已锁定的沙箱运行环境")
-                archive = ArchiveRuntime.model_validate_json(row["archive_runtime"])
-            else:
-                baseline = submission.source.baseline_id
-            receipt = FreezeReceipt(
-                team_id=row["team_id"], submission_id=submission.id, revision=row["revision"],
-                frozen_at=now, baseline_id=baseline, archive=archive,
-                rules_version=settings.trading_rules.version if settings.trading_rules else RULES_VERSION,
-                trading_rules=settings.trading_rules, quant_weight_bps=settings.quant_weight_bps,
-                scoring_version=settings.scoring_rules.version if settings.scoring_rules else DEMO_SCORING.version,
-                max_worker_attempts=settings.max_worker_attempts,
-                scoring_start_date=settings.official_first_date if settings.official_input_trading_dates else None,
-            )
+            receipt = _build_freeze_receipt(row, settings, now)
             db.execute("INSERT INTO freeze_records VALUES (?, ?)", (row["team_id"], receipt.model_dump_json()))
         db.execute("INSERT INTO freeze_missing SELECT id FROM teams WHERE id NOT IN (SELECT team_id FROM freeze_records)")
         db.execute("UPDATE competition_settings SET frozen_at = ? WHERE id = 1", (now.isoformat(),))
