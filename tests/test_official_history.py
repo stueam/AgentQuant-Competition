@@ -6,7 +6,7 @@ from fastapi.testclient import TestClient
 
 from agentquant.api import create_app
 from agentquant.demo import RULES, BuyAndHoldStrategy, load_dataset, months_before
-from agentquant.evaluator import MarketDataError, evaluate
+from agentquant.evaluator import MarketDataError, StrategyDecisionError, evaluate
 from agentquant.sdk import Borrow, Keep, Target, Weight
 from agentquant.scoring import DEMO_SCORING
 from agentquant.trading_rules import Rules
@@ -54,6 +54,37 @@ def test_history_updates_state_without_trading_or_financing():
         assert {row.asset_id for row in snapshot.factors} == {
             row.asset_id for row in day.factors if row.available_at <= day.decision_at
         }
+
+
+def test_invalid_decision_is_rejected_even_when_warmup_orders_are_disabled():
+    dataset = load_dataset('synthetic-v1')
+
+    class InvalidStrategy(BuyAndHoldStrategy):
+        def on_day(self, snapshot):
+            assert snapshot.phase == 'warmup' and not snapshot.orders_enabled
+            return {'action': 'INVALID'}
+
+    with pytest.raises(StrategyDecisionError):
+        evaluate(dataset, InvalidStrategy(), RULES, scoring_start_date=dataset.days[2].trading_date)
+
+
+def test_warmup_boundary_preserves_progress_and_order_timing():
+    dataset = load_dataset('synthetic-v1')
+    dates = [day.trading_date for day in dataset.days]
+    progress = []
+    callbacks = []
+
+    class RecordingStrategy(BuyAndHoldStrategy):
+        def on_day(self, snapshot):
+            callbacks.append((snapshot.trading_date, snapshot.phase, snapshot.orders_enabled))
+            return super().on_day(snapshot)
+
+    result = evaluate(dataset, RecordingStrategy(), RULES, scoring_start_date=dates[2], on_progress=progress.append)
+    assert progress == dates
+    assert callbacks == [(dates[0], 'warmup', False), (dates[1], 'warmup', True), (dates[2], 'test', True)]
+    assert result.input_window.opening_decision.trading_date == dates[1]
+    assert [trade.trading_date for trade in result.trades] == [dates[2]]
+    assert [day.trading_date for day in result.decisions] == [dates[2]]
 
 
 def test_baseline_orders_on_first_test_day_and_invalid_boundaries():
