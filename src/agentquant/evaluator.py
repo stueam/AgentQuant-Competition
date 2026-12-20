@@ -414,17 +414,59 @@ class _Portfolio:
         self.pending = decision
         return decision
 
+    def warmup_decision(
+        self, strategy: Strategy, dataset: Dataset, index: int, market: dict[str, MarketRow],
+        account: AccountDay, *, orders_enabled: bool,
+    ) -> DecisionDay | None:
+        day = dataset.days[index]
+        snapshot = self.snapshot(day, market, dataset, account).model_copy(update={
+            "phase": "warmup", "orders_enabled": orders_enabled,
+        })
+        decision = strategy.on_day(snapshot)
+        if orders_enabled:
+            planned = self.plan_orders(decision, market, account.equity)
+            return DecisionDay(trading_date=day.trading_date, decision=planned)
+
+        # Earlier warmup decisions must match the SDK schema but cannot place orders.
+        try:
+            decision_adapter.validate_python(decision)
+        except ValueError as error:
+            raise StrategyDecisionError(str(error)) from error
+        return None
+
+    def scoring_decision(
+        self, strategy: Strategy, dataset: Dataset, index: int, market: dict[str, MarketRow],
+        account: AccountDay, *, with_history: bool,
+    ) -> DecisionDay | None:
+        if self.rules.financing_enabled and self.margin.risk_control_active():
+            self.orders = {}
+            self.pending = None
+            return None
+        if index == len(dataset.days) - 1:
+            return None
+
+        day = dataset.days[index]
+        snapshot = self.snapshot(day, market, dataset, account)
+        if with_history:
+            snapshot = snapshot.model_copy(update={"phase": "test", "orders_enabled": True})
+        decision = self.plan_orders(strategy.on_day(snapshot), market, account.equity)
+        return DecisionDay(trading_date=day.trading_date, decision=decision)
+
+
+def _scoring_index(dates: tuple[date, ...], start: date | None) -> int:
+    if start is None:
+        return 0
+    if start not in dates or start in (dates[0], dates[-1]):
+        raise MarketDataError("official history requires a warmup and at least two scoring sessions")
+    return dates.index(start)
+
 
 def evaluate(
     dataset: Dataset, strategy: Strategy, rules: Rules, seed: int = 0,
     *, on_progress: Callable[[date], None] | None = None, scoring_start_date: date | None = None,
 ) -> EvaluationResult:
     dates = tuple(day.trading_date for day in dataset.days)
-    scoring_index = 0
-    if scoring_start_date is not None:
-        if scoring_start_date not in dates or scoring_start_date in (dates[0], dates[-1]):
-            raise MarketDataError("official history requires a warmup and at least two scoring sessions")
-        scoring_index = dates.index(scoring_start_date)
+    scoring_index = _scoring_index(dates, scoring_start_date)
     portfolio = _Portfolio(rules)
     margin = portfolio.margin
     equity: list[EquityPoint] = []
@@ -436,39 +478,26 @@ def evaluate(
         events_by_date.setdefault(event.effective_date, []).append(event)
     strategy.initialize(StrategyContext(seed=seed))
 
+    previous = None
     for index, day in enumerate(dataset.days):
         market = {row.asset_id: row for row in day.market}
-        previous = dataset.days[index - 1].trading_date if index else None
         portfolio.open_session(day, market, events_by_date.get(day.trading_date, []), previous)
         is_warmup = index < scoring_index
         bought_today = {} if is_warmup else portfolio.execute_orders(day, market, rules)
         nav, account = portfolio.close_session(day, market, bought_today, rules)
-        if not is_warmup:
+        if is_warmup:
+            opening_decision = portfolio.warmup_decision(
+                strategy, dataset, index, market, account, orders_enabled=index + 1 == scoring_index,
+            )
+        else:
             accounts.append(account)
             equity.append(EquityPoint(trading_date=day.trading_date, equity=nav))
-        if is_warmup:
-            orders_enabled = index + 1 == scoring_index
-            snapshot = portfolio.snapshot(day, market, dataset, account).model_copy(update={
-                "phase": "warmup", "orders_enabled": orders_enabled,
-            })
-            decision = strategy.on_day(snapshot)
-            if orders_enabled:
-                decision = portfolio.plan_orders(decision, market, nav)
-                opening_decision = DecisionDay(trading_date=day.trading_date, decision=decision)
-            else:
-                try:
-                    decision_adapter.validate_python(decision)
-                except ValueError as error:
-                    raise StrategyDecisionError(str(error)) from error
-        elif rules.financing_enabled and margin.risk_control_active():
-            portfolio.orders = {}
-            portfolio.pending = None
-        elif index < len(dataset.days) - 1:
-            snapshot = portfolio.snapshot(day, market, dataset, account)
-            if scoring_start_date is not None:
-                snapshot = snapshot.model_copy(update={"phase": "test", "orders_enabled": True})
-            decision = portfolio.plan_orders(strategy.on_day(snapshot), market, nav)
-            decisions.append(DecisionDay(trading_date=day.trading_date, decision=decision))
+            decision = portfolio.scoring_decision(
+                strategy, dataset, index, market, account, with_history=scoring_start_date is not None,
+            )
+            if decision is not None:
+                decisions.append(decision)
+        previous = day.trading_date
         if on_progress is not None:
             on_progress(day.trading_date)
 

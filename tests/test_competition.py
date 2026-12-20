@@ -60,7 +60,9 @@ def test_cutoff_quota_and_official_batch(tmp_path: Path, sign_in) -> None:
         freeze = admin.post(f"{settings_url}/freeze").raise_for_status().json()
         assert freeze["entries"] == 1
         assert admin.post(f"{settings_url}/freeze").json() == freeze
-        assert member.get(f"{CONTEST}/freeze-receipt").json()["submission_id"] == submission["id"]
+        receipt = member.get(f"{CONTEST}/freeze-receipt").raise_for_status().json()
+        assert receipt["submission_id"] == submission["id"]
+        assert receipt["scoring_start_date"] is None
         assert admin.post(f"{ADMIN}/official-runs").status_code == 409
 
         now = ready
