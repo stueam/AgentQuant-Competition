@@ -16,6 +16,18 @@ python -m zipfile -c strategy.zip manifest.json strategy.py
 
 平台先调用一次 `initialize(context)`，再按交易日调用 `on_day(snapshot)`。每次任务启动新策略进程，任务内可保留模型和历史状态。最后一个交易日只完成执行和估值。
 
+正式评测支持12个月输入、末月计分。策略通过同一个 `on_day` 逐日接收历史因子，保持计算指标、模型与其他内部状态。前11个月 `snapshot.phase == "warmup"`，此时账户从固定初始资金开始且保持空仓、零贷款。`snapshot.orders_enabled == False` 时，返回的股票及融资指令不执行。最后一个预热日允许生成下一交易日开盘订单，此后 `phase == "test"`，正式计分期只有最后一个月。旧验证任务的 `phase` 默认为 `test`，`orders_enabled` 默认为 `True`。
+
+```python
+def on_day(snapshot):
+    update_history(snapshot.trading_date, snapshot.factors)
+    if not snapshot.orders_enabled:
+        return Keep()
+    return make_decision(snapshot)
+```
+
+提前输入的历史数据与正式因子均遵循决策时点和因子白名单，策略只能看到当时已经可用的值。最终提交前，请让策略能够处理预热阶段并保存自身所需的历史状态。官方运行环境须使用包含 `phase` 和 `orders_enabled` 字段的 SDK 镜像。
+
 | 对象或字段 | 含义 |
 | --- | --- |
 | `context.seed` | 平台提供的随机种子。为策略中使用的随机数库设置同一可复现种子。 |

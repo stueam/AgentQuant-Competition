@@ -57,9 +57,24 @@ def test_coalesced_responses_and_orderly_shutdown(package, pipes):
             strategy.on_day(DAY)
     assert not strategy.io_worker.is_alive()
     assert process.stdout.closed and process.stdin.closed
+    legacy_snapshot = DAY.model_dump_json(exclude={"phase", "orders_enabled"})
     assert requests.read().decode().splitlines() == [
-        CONTEXT.model_dump_json(), DAY.model_dump_json(), DAY.model_dump_json(),
+        CONTEXT.model_dump_json(), legacy_snapshot, legacy_snapshot,
     ]
+
+
+def test_history_phase_and_order_permission_reach_the_isolated_strategy(package, pipes):
+    requests, replies, _ = pipes
+    replies.write(b'{"ready":true}\n{"action":"KEEP"}\n{"action":"KEEP"}\n')
+    warmup = DAY.model_copy(update={"phase": "warmup", "orders_enabled": False})
+    boundary = DAY.model_copy(update={"phase": "warmup", "orders_enabled": True})
+    with sandbox.open_strategy(*package) as strategy:
+        strategy.initialize(CONTEXT)
+        strategy.on_day(warmup)
+        strategy.on_day(boundary)
+    _, first, second = map(json.loads, requests.read().decode().splitlines())
+    assert (first["phase"], first["orders_enabled"]) == ("warmup", False)
+    assert (second["phase"], second["orders_enabled"]) == ("warmup", True)
 
 
 @pytest.mark.parametrize('startup,exit_code,error', [

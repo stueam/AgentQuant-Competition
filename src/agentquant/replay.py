@@ -42,6 +42,8 @@ def replay_market(result: EvaluationResult, *, include_fixture: bool = False, da
 
 def trace_lines(run: Run, result: EvaluationResult) -> Iterator[str]:
     yield json.dumps({"type": "RUN", **run.model_dump(mode="json")}, ensure_ascii=False) + "\n"
+    if result.input_window is not None:
+        yield json.dumps({"type": "INPUT_WINDOW", **result.input_window.model_dump(mode="json")}, ensure_ascii=False) + "\n"
     # Each persisted collection is already chronological. Stream without duplicating the factor snapshots.
     sections = (
         ("ADJUSTMENT", result.adjustments), ("FINANCING", result.financing), ("TRADE", result.trades),

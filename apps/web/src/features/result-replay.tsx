@@ -46,6 +46,9 @@ export function ResultReplay({ scope, runId, officialResult, testWindow }: Reado
     },
   })
   return <>
+    {result?.input_window && <p className="muted">
+      {t('输入区间')} {result.input_window.input_start_date} — {result.input_window.end_date} · {t('预热交易日')} {result.input_window.warmup_days} · {t('计分区间')} {result.input_window.scoring_start_date} — {result.input_window.end_date}
+    </p>}
     {replay.error && <Feedback error={replay.error} retry={() => { replay.refetch() }} />}
     {validation.error && <Feedback error={validation.error} retry={() => { validation.refetch() }} />}
     {(replay.isPending || (!official && validation.isPending)) && <Loading>{t('正在读取回放…')}</Loading>}

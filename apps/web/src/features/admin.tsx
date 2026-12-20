@@ -33,6 +33,10 @@ export function AdminCompetition() {
           <div><dt>{t("规则版本")}</dt><dd>{competition.state.rules_version}</dd></div>
           <div><dt>{t("量化权重")}</dt><dd>{competition.state.settings.quant_weight_bps / 100}%</dd></div>
           <div><dt>{t("最大执行尝试")}</dt><dd>{competition.state.settings.max_worker_attempts}</dd></div>
+          {settings?.official_input_trading_dates && <>
+            <div><dt>{t('历史输入区间')}</dt><dd>{settings.official_input_trading_dates[0]} — {settings.official_input_trading_dates.at(-1)}</dd></div>
+            <div><dt>{t('正式计分区间')}</dt><dd>{settings.official_first_date} — {settings.official_last_date}</dd></div>
+          </>}
         </dl></>}
         {phase === 'unconfigured' && <Configuration csrf={csrf_token} refresh={refresh} />}
         {missingCalendar && <CompleteOfficialCalendar csrf={csrf_token} refresh={refresh} />}

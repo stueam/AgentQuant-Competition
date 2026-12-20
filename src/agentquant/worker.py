@@ -52,7 +52,8 @@ def run_once(jobs: JobStore) -> bool:
         else:
             dataset = demo.dataset_for(spec)
             with open_strategy(jobs.archive_bytes(spec), spec.archive) as strategy:
-                outcome = evaluate(dataset, strategy, demo.rules_for(spec), spec.seed, on_progress=progress)
+                outcome = evaluate(dataset, strategy, demo.rules_for(spec), spec.seed, on_progress=progress,
+                                   scoring_start_date=spec.scoring_start_date)
     except LeaseLost:
         logger.warning("Run %s lost its lease", claim.spec.run_id)
         return True

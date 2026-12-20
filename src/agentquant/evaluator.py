@@ -10,7 +10,7 @@ from pydantic import AwareDatetime, Field, TypeAdapter, model_validator
 
 from .actions import CorporateAction
 from .contracts import (
-    AccountAdjustment, AccountDay, DecisionDay, EquityPoint, EvaluationResult, Metrics, OrderShortfall,
+    AccountAdjustment, AccountDay, DecisionDay, EquityPoint, EvaluationResult, EvaluationWindow, Metrics, OrderShortfall,
     ShortfallReason, Trade, ValuedPosition,
 )
 from .sdk import Contract, Decision, FactorValue, Position, Snapshot, Strategy, StrategyContext, Target
@@ -417,13 +417,20 @@ class _Portfolio:
 
 def evaluate(
     dataset: Dataset, strategy: Strategy, rules: Rules, seed: int = 0,
-    *, on_progress: Callable[[date], None] | None = None,
+    *, on_progress: Callable[[date], None] | None = None, scoring_start_date: date | None = None,
 ) -> EvaluationResult:
+    dates = tuple(day.trading_date for day in dataset.days)
+    scoring_index = 0
+    if scoring_start_date is not None:
+        if scoring_start_date not in dates or scoring_start_date in (dates[0], dates[-1]):
+            raise MarketDataError("official history requires a warmup and at least two scoring sessions")
+        scoring_index = dates.index(scoring_start_date)
     portfolio = _Portfolio(rules)
     margin = portfolio.margin
     equity: list[EquityPoint] = []
     accounts: list[AccountDay] = []
     decisions: list[DecisionDay] = []
+    opening_decision = None
     events_by_date: dict[date, list[CorporateAction]] = {}
     for event in dataset.corporate_actions:
         events_by_date.setdefault(event.effective_date, []).append(event)
@@ -433,15 +440,33 @@ def evaluate(
         market = {row.asset_id: row for row in day.market}
         previous = dataset.days[index - 1].trading_date if index else None
         portfolio.open_session(day, market, events_by_date.get(day.trading_date, []), previous)
-        bought_today = portfolio.execute_orders(day, market, rules)
+        is_warmup = index < scoring_index
+        bought_today = {} if is_warmup else portfolio.execute_orders(day, market, rules)
         nav, account = portfolio.close_session(day, market, bought_today, rules)
-        accounts.append(account)
-        equity.append(EquityPoint(trading_date=day.trading_date, equity=nav))
-        if rules.financing_enabled and margin.risk_control_active():
+        if not is_warmup:
+            accounts.append(account)
+            equity.append(EquityPoint(trading_date=day.trading_date, equity=nav))
+        if is_warmup:
+            orders_enabled = index + 1 == scoring_index
+            snapshot = portfolio.snapshot(day, market, dataset, account).model_copy(update={
+                "phase": "warmup", "orders_enabled": orders_enabled,
+            })
+            decision = strategy.on_day(snapshot)
+            if orders_enabled:
+                decision = portfolio.plan_orders(decision, market, nav)
+                opening_decision = DecisionDay(trading_date=day.trading_date, decision=decision)
+            else:
+                try:
+                    decision_adapter.validate_python(decision)
+                except ValueError as error:
+                    raise StrategyDecisionError(str(error)) from error
+        elif rules.financing_enabled and margin.risk_control_active():
             portfolio.orders = {}
             portfolio.pending = None
         elif index < len(dataset.days) - 1:
             snapshot = portfolio.snapshot(day, market, dataset, account)
+            if scoring_start_date is not None:
+                snapshot = snapshot.model_copy(update={"phase": "test", "orders_enabled": True})
             decision = portfolio.plan_orders(strategy.on_day(snapshot), market, nav)
             decisions.append(DecisionDay(trading_date=day.trading_date, decision=decision))
         if on_progress is not None:
@@ -469,6 +494,10 @@ def evaluate(
         decisions=tuple(decisions),
         adjustments=tuple(portfolio.ledger.adjustments),
         financing=tuple(margin.events),
+        input_window=EvaluationWindow(
+            input_start_date=dates[0], scoring_start_date=scoring_start_date,
+            end_date=dates[-1], warmup_days=scoring_index, opening_decision=opening_decision,
+        ) if scoring_start_date is not None else None,
     )
 
 
